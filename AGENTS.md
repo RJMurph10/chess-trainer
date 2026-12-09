@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep opening lines and strategic notes in a typed data module, separate from views, so theory can expand without rewriting screens.
+- Validate all board actions with chess.js; share one SVG board across exploration, training, and games so special moves use the same rules.
+- Run the single-threaded Stockfish WASM build in a browser Worker and keep curated theory separate from engine strength; published deployments need no cross-origin isolation.
+- Keep repertoire and practice records in versioned browser storage for this local-first release, hydrating after mount to preserve SSR consistency.
