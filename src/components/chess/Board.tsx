@@ -3,7 +3,7 @@ import { Chess, type Square, type Color, type PieceSymbol } from "chess.js";
 import { Button } from "@/components/ui/button";
 import { Piece } from "./Piece";
 import { MoveBadge } from "./MoveBadge";
-import { MATE_CP, winPercent, type MoveLabel } from "@/lib/chess/review";
+import { MATE_CP, formatEval, winPercent, type MoveLabel } from "@/lib/chess/review";
 import { playSound } from "@/lib/chess/sounds";
 const names: Record<PieceSymbol, string> = {
   p: "pawn",
@@ -117,6 +117,14 @@ export function Board({
   };
   const whiteShare =
     evaluation === undefined ? 50 : Math.min(98, Math.max(2, winPercent(evaluation)));
+  const mateIn =
+    evaluation !== undefined && Math.abs(evaluation) >= MATE_CP - 1000
+      ? Math.sign(evaluation) * Math.max(1, Math.round((MATE_CP - Math.abs(evaluation)) / 10))
+      : undefined;
+  const evalScore =
+    evaluation === undefined
+      ? ""
+      : formatEval(mateIn !== undefined ? { cp: evaluation, mate: mateIn } : { cp: evaluation });
   const evalText =
     evaluation === undefined
       ? ""
@@ -135,9 +143,12 @@ export function Board({
             aria-valuemax={100}
             aria-valuenow={Math.round(whiteShare)}
           >
-            <div className="eval-white" style={{ height: `${whiteShare}%` }} />
+            <div className="eval-white" style={{ "--white": `${whiteShare}%` } as CSSProperties} />
             <span className={`eval-text ${evaluation >= 0 ? "for-white" : "for-black"}`}>
               {evalText}
+            </span>
+            <span className={`eval-score ${evaluation >= 0 ? "for-white" : "for-black"}`}>
+              {evalScore}
             </span>
           </div>
         )}
