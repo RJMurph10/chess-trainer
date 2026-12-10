@@ -22,7 +22,7 @@ describe("move review", () => {
   it("treats curated opening moves as book moves", () => {
     expect(isBookMove(["d4"], 0)).toBe(true);
     expect(isBookMove(["d4", "d5", "c4"], 2)).toBe(true);
-    expect(isBookMove(["h4"], 0)).toBe(false);
+    expect(isBookMove(["d4", "d5", "Kd2"], 2)).toBe(false);
   });
   it("grades by lost expected score", () => {
     expect(classifyMove(facts({ isTop: true }))).toBe("best");

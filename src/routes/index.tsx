@@ -21,7 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Piece } from "@/components/chess/Piece";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { useMoveReview } from "@/hooks/use-move-review";
-import { getOpening, openings, pageHead } from "@/lib/chess/openings";
+import { openings, pageHead } from "@/lib/chess/openings";
+import { getOpening } from "@/lib/chess/library";
 import { useProfile } from "@/lib/chess/storage";
 export const Route = createFileRoute("/")({
   head: () =>

@@ -18,7 +18,8 @@ import { Board } from "./Board";
 import { MoveList } from "./MoveList";
 import { CoachFeedback } from "./CoachFeedback";
 import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
-import { getOpening, openings } from "@/lib/chess/openings";
+import { allOpenings, getOpening, detectOpening, lineCount } from "@/lib/chess/library";
+import { OpeningSelect } from "./OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
 export function OpeningStudy() {
   const [id, setId] = useState("queens-gambit");
@@ -41,9 +42,9 @@ export function OpeningStudy() {
   const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   if (!selected) return null;
   const saved = profile.saved.some((s) => s.openingId === id && s.variation === variation);
-  const choose = (next: string) => {
+  const choose = (next: string, line = 0) => {
     setId(next);
-    setVariation(0);
+    setVariation(line);
     setCursor(0);
     setCustom(null);
   };
@@ -58,12 +59,17 @@ export function OpeningStudy() {
     if (moves[cursor] !== san) setCustom([...moves.slice(0, cursor), san]);
     setCursor(cursor + 1);
   };
-  const filtered = openings.filter(
-    (o) =>
-      (color === "all" || o.color === color) &&
-      (family === "all" || o.family === family) &&
-      `${o.name} ${o.eco}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  const term = search.trim().toLowerCase();
+  const filtered = allOpenings.flatMap((o) => {
+    if (color !== "all" && o.color !== color) return [];
+    if (family !== "all" && o.family !== family) return [];
+    if (!term || `${o.name} ${o.eco}`.toLowerCase().includes(term)) return [{ o, line: -1 }];
+    const line = o.variations.findIndex(
+      (v) => v.name.toLowerCase().includes(term) || v.note.toLowerCase().startsWith(term),
+    );
+    return line >= 0 ? [{ o, line }] : [];
+  });
+  const reached = detectOpening(moves.slice(0, cursor));
   return (
     <>
       <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
@@ -84,13 +90,7 @@ export function OpeningStudy() {
       <div className="mb-5 grid gap-3 sm:grid-cols-2">
         <label>
           <span className="mb-2 block text-xs text-muted-foreground">Opening</span>
-          <select className="field" value={id} onChange={(e) => choose(e.target.value)}>
-            {openings.map((o) => (
-              <option value={o.id} key={o.id}>
-                {o.name} · {o.eco}
-              </option>
-            ))}
-          </select>
+          <OpeningSelect value={id} onChange={choose} showEco />
         </label>
         <label>
           <span className="mb-2 block text-xs text-muted-foreground">Variation</span>
@@ -118,7 +118,7 @@ export function OpeningStudy() {
               {orientation === "w" ? "B" : "W"}
             </span>
             <span className="font-medium">{orientation === "w" ? "Black" : "White"}</span>
-            <span className="ml-auto text-muted-foreground">{opening.eco}</span>
+            <span className="ml-auto truncate text-muted-foreground">{reached || opening.eco}</span>
           </div>
           <Board
             fen={chess.fen()}
@@ -252,7 +252,9 @@ export function OpeningStudy() {
             <p className="eyebrow mb-2">A world of possibilities</p>
             <h2 className="text-xl font-bold">
               The opening library{" "}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">12 openings</span>
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                {allOpenings.length} openings · {lineCount.toLocaleString()} named lines
+              </span>
             </h2>
           </div>
         </div>
@@ -263,7 +265,7 @@ export function OpeningStudy() {
               className="field pl-9"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search openings or ECO…"
+              placeholder="Search any opening, variation or ECO code (e.g. Catalan, Najdorf, E04)…"
               aria-label="Search openings"
             />
           </label>
@@ -284,19 +286,19 @@ export function OpeningStudy() {
             onChange={(e) => setFamily(e.target.value)}
           >
             <option value="all">All classifications</option>
-            {[...new Set(openings.map((o) => o.family))].map((f) => (
+            {[...new Set(allOpenings.map((o) => o.family))].map((f) => (
               <option key={f}>{f}</option>
             ))}
           </select>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((o) => (
+          {filtered.map(({ o, line }) => (
             <Button
               key={o.id}
               variant="outline"
               className={`h-auto justify-between whitespace-normal p-4 text-left ${id === o.id ? "border-primary bg-accent" : ""}`}
               onClick={() => {
-                choose(o.id);
+                choose(o.id, Math.max(0, line));
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
             >
@@ -304,8 +306,14 @@ export function OpeningStudy() {
                 <span className="mb-1 block text-sm font-semibold">{o.name}</span>
                 <span className="block text-xs font-normal text-muted-foreground">
                   {o.eco} · {o.color === "white" ? "White" : "Black"} · {o.variations.length}{" "}
-                  variations
+                  {o.variations.length === 1 ? "line" : "lines"}
+                  {o.level !== "Library" ? " · Coach notes" : ""}
                 </span>
+                {line >= 0 && (
+                  <span className="mt-1 block text-xs font-normal text-primary">
+                    {o.variations[line]?.name}
+                  </span>
+                )}
               </span>
               <ChevronRight />
             </Button>

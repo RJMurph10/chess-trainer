@@ -15,7 +15,9 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Board } from "@/components/chess/Board";
 import { Button } from "@/components/ui/button";
-import { getOpening, openings, pageHead } from "@/lib/chess/openings";
+import { pageHead } from "@/lib/chess/openings";
+import { getOpening } from "@/lib/chess/library";
+import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
@@ -178,21 +180,14 @@ function Training() {
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <label>
           <span className="mb-2 block text-xs text-muted-foreground">Opening</span>
-          <select
-            className="field"
+          <OpeningSelect
             value={id}
-            onChange={(e) => {
-              setId(e.target.value);
+            onChange={(next) => {
+              setId(next);
               setVariation(0);
               reset();
             }}
-          >
-            {openings.map((o) => (
-              <option value={o.id} key={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <label>
           <span className="mb-2 block text-xs text-muted-foreground">Variation</span>

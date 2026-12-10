@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { getAnalyzer } from "@/lib/chess/analyzer";
+import { isBookPosition } from "@/lib/chess/library";
 import {
   MATE_CP,
   classifyMove,
-  isBookMove,
   materialSwing,
   moveToUci,
   scoreToCp,
@@ -79,7 +79,9 @@ export function useMoveReview(moves: string[]): MoveReview[] {
         const san = moves[i] as string;
         const fen = game.fen();
         const id = `${fen}|${san}`;
-        if (!isBookMove(moves, i) && !graded.has(id)) {
+        const after = new Chess(fen);
+        after.move(san);
+        if (!isBookPosition(after.fen()) && !graded.has(id)) {
           try {
             graded.set(id, await grade(fen, san));
           } catch {
@@ -100,10 +102,10 @@ export function useMoveReview(moves: string[]): MoveReview[] {
     const game = new Chess();
     const reviews: MoveReview[] = [];
     let previous: MoveLabel | undefined;
-    moves.forEach((san, i) => {
+    moves.forEach((san) => {
       const fen = game.fen();
       game.move(san);
-      if (isBookMove(moves, i)) {
+      if (isBookPosition(game.fen())) {
         previous = "book";
         reviews.push({ san, label: "book" });
         return;

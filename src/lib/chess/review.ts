@@ -1,5 +1,5 @@
 import { Chess, type Move } from "chess.js";
-import { openings } from "./openings";
+import { isBookPosition } from "./library";
 
 /** Move-quality labels shown after every move, in the style of popular game-review tools. */
 export type MoveLabel =
@@ -42,15 +42,15 @@ export function scoreToCp(score: { cp?: number; mate?: number }) {
   return score.cp ?? 0;
 }
 
-const bookLines = new Set<string>();
-for (const opening of openings)
-  for (const variation of opening.variations)
-    for (let i = 1; i <= variation.moves.length; i++)
-      bookLines.add(variation.moves.slice(0, i).join(" "));
-
-/** True when the game up to and including move `index` follows a line in the opening library. */
+/** True when move `index` reaches a position from the opening library (transpositions count). */
 export function isBookMove(moves: string[], index: number) {
-  return bookLines.has(moves.slice(0, index + 1).join(" "));
+  const game = new Chess();
+  try {
+    for (const m of moves.slice(0, index + 1)) game.move(m);
+  } catch {
+    return false;
+  }
+  return isBookPosition(game.fen());
 }
 
 const values: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
