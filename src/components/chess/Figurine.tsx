@@ -9,7 +9,7 @@ export function Figurine({ san }: { san: string }) {
   if (!pieces[letter]) return <>{san}</>;
   return (
     <span className="figurine">
-      <img src={`/pieces/celtic/w${letter}.svg`} alt={letter} className="figurine-piece" />
+      <img src={`/pieces/classic/w${letter}.svg`} alt={letter} className="figurine-piece" />
       {san.slice(1)}
     </span>
   );
