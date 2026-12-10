@@ -138,3 +138,27 @@ export function coachText(label: MoveLabel, san: string, bestSan?: string) {
       : "";
   return `${base}${label === "brilliant" || label === "great" ? "!" : "."}${suffix}`;
 }
+
+/** Evaluation text in the usual "+0.35", "-1.20", "M3", "-M2" style (White's point of view). */
+export function formatEval(analysis: { cp: number; mate?: number; result?: string }) {
+  if (analysis.result) return analysis.result;
+  if (analysis.mate !== undefined)
+    return `${analysis.mate < 0 ? "-" : ""}M${Math.abs(analysis.mate)}`;
+  const pawns = analysis.cp / 100;
+  return `${pawns > 0 ? "+" : pawns < 0 ? "-" : ""}${Math.abs(pawns).toFixed(2)}`;
+}
+
+/** SAN moves with move numbers, e.g. "12. Nf3 d5 13. g3" or "12... d5 13. g3". */
+export function numberLine(fen: string, line: string[]) {
+  const [, turn, , , , full] = fen.split(" ");
+  let number = Number(full) || 1;
+  let white = turn === "w";
+  const parts: string[] = [];
+  line.forEach((san, i) => {
+    if (white) parts.push(`${number}. ${san}`);
+    else parts.push(i === 0 ? `${number}... ${san}` : san);
+    if (!white) number++;
+    white = !white;
+  });
+  return parts.join(" ");
+}

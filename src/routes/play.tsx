@@ -22,7 +22,8 @@ import { getOpening, detectOpening } from "@/lib/chess/library";
 import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
-import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
+import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { EvalBox } from "@/components/chess/EvalBox";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
     typeof search["opening"] === "string" ? { opening: search["opening"] } : {},
@@ -63,7 +64,7 @@ function PlayOpening() {
   const followsTheory = moves.every((m, i) => book[i] === m);
   const inBook = followsTheory && moves.length < book.length;
   const reviews = useMoveReview(moves);
-  const evaluation = usePositionEval(chess.fen());
+  const analysis = usePositionAnalysis(chess.fen());
   const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   const reached = detectOpening(moves.slice(0, cursor));
   useEffect(() => {
@@ -243,12 +244,13 @@ function PlayOpening() {
             disabled={
               !active || busy || review || resigned || chess.turn() !== side || final.isGameOver()
             }
-            evaluation={active ? evaluation : undefined}
+            evaluation={active ? (analysis?.cp ?? 0) : undefined}
             badge={last && current?.label ? { square: last.to, label: current.label } : undefined}
             {...(last ? { lastMove: last } : {})}
           />
           {active && (
-            <div className="mt-3">
+            <div className="mt-3 space-y-3">
+              <EvalBox fen={chess.fen()} analysis={analysis} />
               <CoachFeedback review={current} />
               {reached && (
                 <p className="mt-2 text-xs text-muted-foreground">

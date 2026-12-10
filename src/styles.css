@@ -804,3 +804,49 @@ h3 {
     animation: none !important;
   }
 }
+/* Engine score box above the move list */
+.eval-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: oklch(0.22 0.005 75);
+}
+.eval-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 4px;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.eval-pill.white {
+  background: oklch(0.97 0 0);
+  color: oklch(0.25 0.005 75);
+}
+.eval-pill.black {
+  background: oklch(0.15 0.004 75);
+  color: oklch(0.97 0 0);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 15%);
+}
+.eval-pill.pending {
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+.eval-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.eval-meta {
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}

@@ -60,3 +60,19 @@ describe("move review", () => {
     expect(coachText("book", "d4")).toBe("d4 is a book move.");
   });
 });
+
+describe("evaluation text", () => {
+  it("formats scores like an analysis board", async () => {
+    const { formatEval, numberLine } = await import("./review");
+    expect(formatEval({ cp: 35 })).toBe("+0.35");
+    expect(formatEval({ cp: -120 })).toBe("-1.20");
+    expect(formatEval({ cp: 0 })).toBe("0.00");
+    expect(formatEval({ cp: 9970, mate: 3 })).toBe("M3");
+    expect(formatEval({ cp: -9980, mate: -2 })).toBe("-M2");
+    expect(formatEval({ cp: 0, result: "1-0" })).toBe("1-0");
+    const start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    expect(numberLine(start, ["e4", "e5", "Nf3"])).toBe("1. e4 e5 2. Nf3");
+    const black = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+    expect(numberLine(black, ["e5", "Nf3"])).toBe("1... e5 2. Nf3");
+  });
+});

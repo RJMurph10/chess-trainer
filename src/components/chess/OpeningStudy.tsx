@@ -17,7 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Board } from "./Board";
 import { MoveList } from "./MoveList";
 import { CoachFeedback } from "./CoachFeedback";
-import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
+import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { EvalBox } from "./EvalBox";
 import { allOpenings, getOpening, detectOpening, lineCount } from "@/lib/chess/library";
 import { OpeningSelect } from "./OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
@@ -38,7 +39,7 @@ export function OpeningStudy() {
   for (const move of moves.slice(0, cursor)) chess.move(move);
   const last = chess.history({ verbose: true }).at(-1);
   const reviews = useMoveReview(moves);
-  const evaluation = usePositionEval(chess.fen());
+  const analysis = usePositionAnalysis(chess.fen());
   const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   if (!selected) return null;
   const saved = profile.saved.some((s) => s.openingId === id && s.variation === variation);
@@ -124,7 +125,7 @@ export function OpeningStudy() {
             fen={chess.fen()}
             onMove={play}
             orientation={orientation}
-            evaluation={evaluation}
+            evaluation={analysis?.cp ?? 0}
             badge={last && current?.label ? { square: last.to, label: current.label } : undefined}
             {...(last ? { lastMove: last } : {})}
           />
@@ -210,6 +211,9 @@ export function OpeningStudy() {
                   Return to theory
                 </Button>
               )}
+            </div>
+            <div className="mb-3">
+              <EvalBox fen={chess.fen()} analysis={analysis} />
             </div>
             <div className="mb-4">
               <CoachFeedback

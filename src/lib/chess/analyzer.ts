@@ -4,6 +4,7 @@ export interface EngineLine {
   /** Score in centipawns for the side to move; mates folded in via scoreToCp. */
   score: { cp?: number; mate?: number };
   pv: string[];
+  depth: number;
 }
 
 /**
@@ -71,6 +72,7 @@ class Analyzer {
             uci: pv[0],
             score: kind === "mate" ? { mate: value } : { cp: value },
             pv,
+            depth: at("depth") >= 0 ? Number(parts[at("depth") + 1]) : 0,
           });
         }
         if (message.startsWith("bestmove")) {

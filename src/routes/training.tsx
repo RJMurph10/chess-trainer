@@ -21,7 +21,8 @@ import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
-import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
+import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { EvalBox } from "@/components/chess/EvalBox";
 import { getAnalyzer } from "@/lib/chess/analyzer";
 import { uciToMove } from "@/lib/chess/review";
 export const Route = createFileRoute("/training")({
@@ -59,7 +60,7 @@ function Training() {
   const onBook = deviation === -1;
   const yourTurn = chess.turn() === side;
   const reviews = useMoveReview(moves);
-  const evaluation = usePositionEval(chess.fen());
+  const analysis = usePositionAnalysis(chess.fen());
   const yourIndex = moves.reduce(
     (found, _, i) => ((i % 2 === 0) === (side === "w") ? i : found),
     -1,
@@ -243,7 +244,7 @@ function Training() {
             orientation={side}
             onMove={play}
             disabled={complete || thinking || !yourTurn}
-            evaluation={evaluation}
+            evaluation={analysis?.cp ?? 0}
             badge={
               last && lastReview?.label ? { square: last.to, label: lastReview.label } : undefined
             }
@@ -294,6 +295,9 @@ function Training() {
             ) : (
               <>
                 <div className="mt-6">
+                  <EvalBox fen={chess.fen()} analysis={analysis} />
+                </div>
+                <div className="mt-3">
                   <CoachFeedback
                     review={yourReview}
                     empty="Every move you make gets a coach rating, from Book to Blunder."
