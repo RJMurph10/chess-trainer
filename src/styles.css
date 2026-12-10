@@ -128,6 +128,16 @@
   --sidebar-accent-foreground: oklch(0.99 0 0);
   --sidebar-border: oklch(0.2 0.005 75);
   --sidebar-ring: var(--primary);
+  --label-brilliant: oklch(0.73 0.13 175);
+  --label-great: oklch(0.67 0.08 245);
+  --label-best: oklch(0.71 0.14 130);
+  --label-excellent: oklch(0.74 0.14 125);
+  --label-good: oklch(0.7 0.09 135);
+  --label-book: oklch(0.63 0.06 70);
+  --label-inaccuracy: oklch(0.83 0.16 90);
+  --label-mistake: oklch(0.77 0.14 60);
+  --label-miss: oklch(0.69 0.17 28);
+  --label-blunder: oklch(0.6 0.21 30);
 }
 
 .dark {
@@ -306,7 +316,7 @@ h3 {
   padding: 0;
   border: 0;
   border-radius: 0;
-  overflow: hidden;
+  overflow: visible;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -337,10 +347,190 @@ h3 {
   pointer-events: none;
   -webkit-user-drag: none;
 }
-.board-square .piece {
+.piece-holder {
   position: absolute;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+}
+.board-square.moving {
+  z-index: 6;
+}
+.piece-holder.sliding {
+  animation: piece-slide 190ms cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+@keyframes piece-slide {
+  from {
+    transform: translate(calc(var(--dx) * 100%), calc(var(--dy) * 100%));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+.board-square.legal:hover {
+  box-shadow: inset 0 0 0 4px oklch(1 0 0 / 65%);
+}
+.board-square.has-badge {
+  z-index: 7;
+}
+.board-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.board-row > .board {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.eval-bar {
+  position: relative;
+  flex: 0 0 clamp(14px, 3.2%, 26px);
+  border-radius: 4px;
+  overflow: hidden;
+  background: oklch(0.3 0.005 70);
+  display: flex;
+  flex-direction: column-reverse;
+}
+.eval-bar.flipped {
+  flex-direction: column;
+}
+.eval-white {
+  background: oklch(0.97 0 0);
+  transition: height 400ms ease;
+}
+.eval-text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+}
+.eval-text.for-white {
+  bottom: 4px;
+  color: oklch(0.3 0.005 70);
+}
+.eval-text.for-black {
+  top: 4px;
+  color: oklch(0.95 0 0);
+}
+.eval-bar.flipped .eval-text.for-white {
+  bottom: auto;
+  top: 4px;
+}
+.eval-bar.flipped .eval-text.for-black {
+  top: auto;
+  bottom: 4px;
+}
+/* Move-quality badges (book, best, blunder…) */
+.move-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: oklch(0.99 0 0);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.move-badge svg {
+  width: 62%;
+  height: 62%;
+}
+.move-badge-glyph {
+  font-size: 0.55em;
+}
+.square-badge {
+  position: absolute;
+  top: -14%;
+  right: -14%;
+  width: 44%;
+  height: 44%;
+  font-size: clamp(16px, 2.6vw, 34px);
+  box-shadow: 0 2px 4px oklch(0 0 0 / 35%);
+  z-index: 8;
+  pointer-events: none;
+  animation: badge-pop 260ms 140ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.square-badge.edge-right {
+  right: 2%;
+}
+.square-badge.edge-top {
+  top: 2%;
+}
+@keyframes badge-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.list-badge {
+  width: 16px;
+  height: 16px;
+  font-size: 18px;
+}
+.list-badge svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+.coach-badge {
+  width: 36px;
+  height: 36px;
+  font-size: 30px;
+}
+.coach-feedback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--secondary);
+}
+.coach-title {
+  font-weight: 800;
+  font-size: 15px;
+}
+.label-brilliant {
+  --label: var(--label-brilliant);
+}
+.label-great {
+  --label: var(--label-great);
+}
+.label-best {
+  --label: var(--label-best);
+}
+.label-excellent {
+  --label: var(--label-excellent);
+}
+.label-good {
+  --label: var(--label-good);
+}
+.label-book {
+  --label: var(--label-book);
+}
+.label-inaccuracy {
+  --label: var(--label-inaccuracy);
+}
+.label-mistake {
+  --label: var(--label-mistake);
+}
+.label-miss {
+  --label: var(--label-miss);
+}
+.label-blunder {
+  --label: var(--label-blunder);
+}
+.move-badge {
+  background: var(--label);
+}
+.coach-feedback .coach-title {
+  color: var(--label);
 }
 .coordinate {
   position: absolute;

@@ -1,12 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Chess, type Square, type PieceSymbol } from "chess.js";
-import { Target, Lightbulb, RotateCcw, CheckCircle2, ArrowRight, Eye, Trophy } from "lucide-react";
+import {
+  Target,
+  Lightbulb,
+  RotateCcw,
+  CheckCircle2,
+  ArrowRight,
+  Eye,
+  Trophy,
+  Undo2,
+  BookOpen,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Board } from "@/components/chess/Board";
 import { Button } from "@/components/ui/button";
 import { getOpening, openings, pageHead } from "@/lib/chess/openings";
 import { useProfile } from "@/lib/chess/storage";
+import { CoachFeedback } from "@/components/chess/CoachFeedback";
+import { MoveList } from "@/components/chess/MoveList";
+import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
+import { getAnalyzer } from "@/lib/chess/analyzer";
+import { uciToMove } from "@/lib/chess/review";
 export const Route = createFileRoute("/training")({
   validateSearch: (search: Record<string, unknown>): { opening?: string; variation?: number } => ({
     ...(typeof search["opening"] === "string" ? { opening: search["opening"] } : {}),
@@ -24,79 +39,135 @@ function Training() {
   const [id, setId] = useState(search.opening ?? "italian-game");
   const [variation, setVariation] = useState(search.variation ?? 0);
   const [side, setSide] = useState<"w" | "b">("w");
-  const [cursor, setCursor] = useState(0);
+  const [moves, setMoves] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [correct, setCorrect] = useState(0);
-  const [message, setMessage] = useState("");
   const [hint, setHint] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const { profile, update, error } = useProfile();
   const opening = getOpening(id);
   const line = opening.variations[variation] ?? opening.variations[0];
-  if (!line) return null;
+  const book = line?.moves ?? [];
   const chess = new Chess();
-  for (const m of line.moves.slice(0, cursor)) chess.move(m);
+  for (const m of moves) chess.move(m);
   const last = chess.history({ verbose: true }).at(-1);
-  const reset = (nextSide = side) => {
-    setCursor(nextSide === "b" ? 1 : 0);
+  const cursor = moves.length;
+  const deviation = moves.findIndex((m, i) => book[i] !== m);
+  const onBook = deviation === -1;
+  const yourTurn = chess.turn() === side;
+  const reviews = useMoveReview(moves);
+  const evaluation = usePositionEval(chess.fen());
+  const yourIndex = moves.reduce(
+    (found, _, i) => ((i % 2 === 0) === (side === "w") ? i : found),
+    -1,
+  );
+  const yourReview = yourIndex >= 0 ? reviews[yourIndex] : undefined;
+  const lastReview = cursor > 0 ? reviews[cursor - 1] : undefined;
+  const key = moves.join(" ");
+  const reset = () => {
+    setMoves([]);
     setCorrect(0);
     setMistakes(0);
-    setMessage("");
     setHint(false);
     setComplete(false);
+    setThinking(false);
   };
-  const advance = (success: boolean) => {
-    const next = Math.min(cursor + 2, line.moves.length);
-    const newCorrect = correct + (success ? 1 : 0);
-    const newMistakes = mistakes + (success ? 0 : 1);
-    setCorrect(newCorrect);
-    setMistakes(newMistakes);
-    setCursor(next);
-    setHint(false);
-    setMessage(
-      success
-        ? "Correct. The position is yours."
-        : "Move revealed. Try this line again to strengthen recall.",
-    );
-    if (next === line.moves.length) {
-      setComplete(true);
-      update((p) => ({
-        ...p,
-        practices: [
-          ...p.practices,
-          {
-            openingId: id,
-            variation,
-            correct: newCorrect,
-            total: newCorrect + newMistakes,
-            date: new Date().toISOString(),
-          },
-        ],
-        saved: p.saved.map((s) =>
-          s.openingId === id && s.variation === variation ? { ...s, studied: true } : s,
-        ),
-      }));
-    }
-  };
-  const play = (from: Square, to: Square, promotion: PieceSymbol) => {
-    try {
-      const m = chess.move({ from, to, promotion });
-      if (m.san !== line.moves[cursor]) {
-        setMistakes(mistakes + 1);
-        setMessage("Not this variation. Take another look at the position.");
-        return;
+  // The coach answers every move: with the book reply while you stay on the line,
+  // otherwise with Stockfish's best move so you can play any idea out.
+  useEffect(() => {
+    if (complete || !line || chess.isGameOver() || chess.turn() === side) return;
+    let cancelled = false;
+    const fen = chess.fen();
+    const timer = setTimeout(async () => {
+      let next: string | undefined;
+      if (onBook && moves.length < book.length) next = book[moves.length];
+      else {
+        setThinking(true);
+        try {
+          const [best] = (await getAnalyzer()?.analyse(fen, 1, 500)) ?? [];
+          if (best) next = new Chess(fen).move(uciToMove(best.uci)).san;
+        } catch {
+          // Leave the position for the player if the engine is unavailable.
+        }
       }
-      advance(true);
+      if (cancelled) return;
+      setThinking(false);
+      if (next) setMoves([...moves, next]);
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      setThinking(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, side, complete, id, variation]);
+  useEffect(() => {
+    if (complete || !onBook || book.length === 0 || moves.length < book.length) return;
+    setComplete(true);
+    update((p) => ({
+      ...p,
+      practices: [
+        ...p.practices,
+        {
+          openingId: id,
+          variation,
+          correct,
+          total: correct + mistakes,
+          date: new Date().toISOString(),
+        },
+      ],
+      saved: p.saved.map((s) =>
+        s.openingId === id && s.variation === variation ? { ...s, studied: true } : s,
+      ),
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!line) return null;
+  const play = (from: Square, to: Square, promotion: PieceSymbol) => {
+    if (thinking || !yourTurn) return;
+    let san: string;
+    try {
+      san = chess.move({ from, to, promotion }).san;
     } catch {
-      setMessage("That move is not legal in this position.");
+      return;
     }
+    if (onBook && moves.length < book.length) {
+      if (san === book[moves.length]) setCorrect(correct + 1);
+      else setMistakes(mistakes + 1);
+    }
+    setHint(false);
+    setMoves([...moves, san]);
   };
-  const expected = new Chess(chess.fen());
+  const takeBack = () => {
+    if (yourIndex < 0) return;
+    setMoves(moves.slice(0, yourIndex));
+    setComplete(false);
+  };
+  const backToLine = () => {
+    if (deviation >= 0) setMoves(moves.slice(0, deviation));
+  };
+  const reveal = () => {
+    const next = book[cursor];
+    if (!onBook || !yourTurn || !next) return;
+    setMistakes(mistakes + 1);
+    setHint(false);
+    setMoves([...moves, next]);
+  };
+  const progress = onBook ? Math.min(cursor, book.length) : deviation;
+  const expected = onBook && yourTurn ? book[cursor] : undefined;
   let expectedText = "";
-  if (!complete && line.moves[cursor]) {
-    const m = expected.move(line.moves[cursor] as string);
+  if (expected) {
+    const m = new Chess(chess.fen()).move(expected);
     expectedText = `${m.san} · ${m.from} → ${m.to}`;
   }
+  const message = !onBook
+    ? `You left the ${line.name} line at move ${Math.floor(deviation / 2) + 1}. The book move was ${book[deviation]}. Keep playing against the coach, or go back to the line.`
+    : thinking
+      ? "Coach is thinking…"
+      : yourTurn
+        ? "Find the next move in the selected line, or try any move you like."
+        : "Coach is replying with the book move…";
   return (
     <AppShell>
       <div className="mb-7">
@@ -148,7 +219,7 @@ function Training() {
               variant={side === "w" ? "secondary" : "outline"}
               onClick={() => {
                 setSide("w");
-                reset("w");
+                reset();
               }}
             >
               White
@@ -158,7 +229,7 @@ function Training() {
               variant={side === "b" ? "secondary" : "outline"}
               onClick={() => {
                 setSide("b");
-                reset("b");
+                reset();
               }}
             >
               Black
@@ -176,16 +247,24 @@ function Training() {
             fen={chess.fen()}
             orientation={side}
             onMove={play}
-            disabled={complete}
+            disabled={complete || thinking || !yourTurn}
+            evaluation={evaluation}
+            badge={
+              last && lastReview?.label ? { square: last.to, label: lastReview.label } : undefined
+            }
             {...(last ? { lastMove: last } : {})}
           />
-          <div className="mt-4 flex justify-between">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => reset()}>
               <RotateCcw />
               Repeat variation
             </Button>
-            <span className="self-center text-xs text-muted-foreground">
-              {cursor} / {line.moves.length} half-moves
+            <Button variant="ghost" onClick={takeBack} disabled={yourIndex < 0 || thinking}>
+              <Undo2 />
+              Take back
+            </Button>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {Math.min(cursor, book.length)} / {book.length} book half-moves
             </span>
           </div>
         </section>
@@ -200,15 +279,9 @@ function Training() {
           <div className="p-6">
             <div className="mb-5 flex justify-between text-xs">
               <span className="text-muted-foreground">Variation progress</span>
-              <span className="text-primary">
-                {Math.round((cursor / line.moves.length) * 100)}%
-              </span>
+              <span className="text-primary">{Math.round((progress / book.length) * 100)}%</span>
             </div>
-            <progress
-              className="h-1.5 w-full accent-primary"
-              max={line.moves.length}
-              value={cursor}
-            />
+            <progress className="h-1.5 w-full accent-primary" max={book.length} value={progress} />
             {complete ? (
               <div className="py-8 text-center">
                 <Trophy className="mx-auto mb-4 size-12 text-primary" />
@@ -225,7 +298,13 @@ function Training() {
               </div>
             ) : (
               <>
-                <div className="my-8">
+                <div className="mt-6">
+                  <CoachFeedback
+                    review={yourReview}
+                    empty="Every move you make gets a coach rating, from Book to Blunder."
+                  />
+                </div>
+                <div className="my-6">
                   <p className="eyebrow mb-3">
                     {Math.floor(cursor / 2) + 1}. {side === "w" ? "White" : "Black"} to move
                   </p>
@@ -236,15 +315,26 @@ function Training() {
                 </div>
                 <div
                   role="status"
-                  className={`mb-5 min-h-14 rounded-md border border-border bg-secondary p-4 text-sm ${message.startsWith("Not") ? "text-warning" : "text-primary"}`}
+                  className={`mb-5 min-h-14 rounded-md border border-border bg-secondary p-4 text-sm ${onBook ? "text-primary" : "text-warning"}`}
                 >
-                  {message || "Find the next move in the selected line."}
+                  {message}
                 </div>
-                <Button className="mb-3 w-full" variant="outline" onClick={() => setHint(!hint)}>
+                {!onBook && (
+                  <Button className="mb-3 w-full" onClick={backToLine} disabled={thinking}>
+                    <BookOpen />
+                    Back to the book line
+                  </Button>
+                )}
+                <Button
+                  className="mb-3 w-full"
+                  variant="outline"
+                  disabled={!expected}
+                  onClick={() => setHint(!hint)}
+                >
                   <Lightbulb />
                   {hint ? "Hide hint" : "Show a hint"}
                 </Button>
-                {hint && (
+                {hint && expected && (
                   <div className="mb-4 border-l-2 border-primary pl-3">
                     <p className="text-xs leading-relaxed text-muted-foreground">{line.note}</p>
                     <p className="mt-3 text-sm text-primary">{expectedText}</p>
@@ -253,7 +343,8 @@ function Training() {
                 <Button
                   variant="ghost"
                   className="w-full text-muted-foreground"
-                  onClick={() => advance(false)}
+                  disabled={!expected}
+                  onClick={reveal}
                 >
                   <Eye />
                   Reveal and continue
@@ -271,6 +362,11 @@ function Training() {
               <p role="alert" className="mt-4 text-warning">
                 {error}
               </p>
+            )}
+            {moves.length > 0 && (
+              <div className="mt-5 max-h-48 overflow-auto border-t border-border pt-4">
+                <MoveList moves={moves} cursor={cursor} onSelect={() => {}} reviews={reviews} />
+              </div>
             )}
           </div>
           <div className="border-t border-border p-6">

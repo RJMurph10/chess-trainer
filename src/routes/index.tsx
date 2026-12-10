@@ -19,6 +19,8 @@ import { AppShell } from "@/components/AppShell";
 import { Board } from "@/components/chess/Board";
 import { Button } from "@/components/ui/button";
 import { Piece } from "@/components/chess/Piece";
+import { CoachFeedback } from "@/components/chess/CoachFeedback";
+import { useMoveReview } from "@/hooks/use-move-review";
 import { getOpening, openings, pageHead } from "@/lib/chess/openings";
 import { useProfile } from "@/lib/chess/storage";
 export const Route = createFileRoute("/")({
@@ -32,12 +34,16 @@ export const Route = createFileRoute("/")({
 function Dashboard() {
   const { profile, toggle } = useProfile();
   const [cursor, setCursor] = useState(4);
+  const [custom, setCustom] = useState<string[] | null>(null);
   const opening = getOpening(profile.saved[0]?.openingId ?? "queens-gambit");
   const variation = opening.variations[profile.saved[0]?.variation ?? 0] ?? opening.variations[0];
-  if (!variation) return null;
+  const moves = custom ?? variation?.moves ?? [];
   const chess = new Chess();
-  for (const m of variation.moves.slice(0, cursor)) chess.move(m);
+  for (const m of moves.slice(0, cursor)) chess.move(m);
   const last = chess.history({ verbose: true }).at(-1);
+  const reviews = useMoveReview(moves);
+  const current = cursor > 0 ? reviews[cursor - 1] : undefined;
+  if (!variation) return null;
   const correct = profile.practices.reduce((s, p) => s + p.correct, 0);
   const total = profile.practices.reduce((s, p) => s + p.total, 0);
   const accuracy = total ? Math.round((correct / total) * 100) : 0;
@@ -123,16 +129,26 @@ function Dashboard() {
               <Board
                 fen={chess.fen()}
                 onMove={(from, to, promotion) => {
+                  let san: string;
                   try {
-                    const m = chess.move({ from, to, promotion });
-                    if (m.san === variation.moves[cursor]) setCursor(cursor + 1);
-                  } catch {}
+                    san = chess.move({ from, to, promotion }).san;
+                  } catch {
+                    return;
+                  }
+                  if (moves[cursor] !== san) setCustom([...moves.slice(0, cursor), san]);
+                  setCursor(cursor + 1);
                 }}
+                badge={
+                  last && current?.label ? { square: last.to, label: current.label } : undefined
+                }
                 {...(last ? { lastMove: last } : {})}
               />
+              <div className="mt-3">
+                <CoachFeedback review={current} />
+              </div>
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">
-                  {Math.ceil(cursor / 2)} / {Math.ceil(variation.moves.length / 2)} moves
+                  {Math.ceil(cursor / 2)} / {Math.ceil(moves.length / 2)} moves
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -148,7 +164,7 @@ function Dashboard() {
                     size="icon"
                     variant="secondary"
                     aria-label="Next study move"
-                    disabled={cursor >= variation.moves.length}
+                    disabled={cursor >= moves.length}
                     onClick={() => setCursor(cursor + 1)}
                   >
                     <ChevronRight />

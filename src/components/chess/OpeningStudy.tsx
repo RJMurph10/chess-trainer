@@ -16,6 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Board } from "./Board";
 import { MoveList } from "./MoveList";
+import { CoachFeedback } from "./CoachFeedback";
+import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
 import { getOpening, openings } from "@/lib/chess/openings";
 import { useProfile } from "@/lib/chess/storage";
 export function OpeningStudy() {
@@ -30,11 +32,14 @@ export function OpeningStudy() {
   const { profile, toggle, error } = useProfile();
   const opening = getOpening(id);
   const selected = opening.variations[variation] ?? opening.variations[0];
-  if (!selected) return null;
-  const moves = custom ?? selected.moves;
+  const moves = custom ?? selected?.moves ?? [];
   const chess = new Chess();
   for (const move of moves.slice(0, cursor)) chess.move(move);
   const last = chess.history({ verbose: true }).at(-1);
+  const reviews = useMoveReview(moves);
+  const evaluation = usePositionEval(chess.fen());
+  const current = cursor > 0 ? reviews[cursor - 1] : undefined;
+  if (!selected) return null;
   const saved = profile.saved.some((s) => s.openingId === id && s.variation === variation);
   const choose = (next: string) => {
     setId(next);
@@ -42,15 +47,16 @@ export function OpeningStudy() {
     setCursor(0);
     setCustom(null);
   };
+  // Any legal move is allowed: leaving the curated line starts your own continuation.
   const play = (from: Square, to: Square, promotion: PieceSymbol) => {
+    let san: string;
     try {
-      const move = chess.move({ from, to, promotion });
-      if (moves[cursor] === move.san) setCursor(cursor + 1);
-      else {
-        setCustom([...moves.slice(0, cursor), move.san]);
-        setCursor(cursor + 1);
-      }
-    } catch {}
+      san = chess.move({ from, to, promotion }).san;
+    } catch {
+      return;
+    }
+    if (moves[cursor] !== san) setCustom([...moves.slice(0, cursor), san]);
+    setCursor(cursor + 1);
   };
   const filtered = openings.filter(
     (o) =>
@@ -118,6 +124,8 @@ export function OpeningStudy() {
             fen={chess.fen()}
             onMove={play}
             orientation={orientation}
+            evaluation={evaluation}
+            badge={last && current?.label ? { square: last.to, label: current.label } : undefined}
             {...(last ? { lastMove: last } : {})}
           />
           <div className="mt-3 flex items-center justify-between">
@@ -203,8 +211,14 @@ export function OpeningStudy() {
                 </Button>
               )}
             </div>
+            <div className="mb-4">
+              <CoachFeedback
+                review={current}
+                empty="Play any move on the board. Each one gets a coach rating."
+              />
+            </div>
             <div className="max-h-64 overflow-auto">
-              <MoveList moves={moves} cursor={cursor} onSelect={setCursor} />
+              <MoveList moves={moves} cursor={cursor} onSelect={setCursor} reviews={reviews} />
             </div>
           </div>
           <div className="border-t border-border bg-secondary/40 p-5">

@@ -19,6 +19,8 @@ import { MoveList } from "@/components/chess/MoveList";
 import { Button } from "@/components/ui/button";
 import { getOpening, openings, pageHead } from "@/lib/chess/openings";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
+import { CoachFeedback } from "@/components/chess/CoachFeedback";
+import { useMoveReview, usePositionEval } from "@/hooks/use-move-review";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
     typeof search["opening"] === "string" ? { opening: search["opening"] } : {},
@@ -58,6 +60,9 @@ function PlayOpening() {
   const book = line?.moves ?? [];
   const followsTheory = moves.every((m, i) => book[i] === m);
   const inBook = followsTheory && moves.length < book.length;
+  const reviews = useMoveReview(moves);
+  const evaluation = usePositionEval(chess.fen());
+  const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   useEffect(() => {
     if (!active || review || resigned) return;
     let alive = true;
@@ -235,8 +240,15 @@ function PlayOpening() {
             disabled={
               !active || busy || review || resigned || chess.turn() !== side || final.isGameOver()
             }
+            evaluation={active ? evaluation : undefined}
+            badge={last && current?.label ? { square: last.to, label: current.label } : undefined}
             {...(last ? { lastMove: last } : {})}
           />
+          {active && (
+            <div className="mt-3">
+              <CoachFeedback review={current} />
+            </div>
+          )}
           <div className="mt-3 flex justify-between text-xs">
             <span>You · {side === "w" ? "White" : "Black"}</span>
             <span role="status" className={busy ? "text-warning" : "text-primary"}>
@@ -448,6 +460,7 @@ function PlayOpening() {
               <div className="max-h-52 overflow-auto">
                 <MoveList
                   moves={moves}
+                  reviews={reviews}
                   cursor={cursor}
                   onSelect={(n) => {
                     if (!busy) {
