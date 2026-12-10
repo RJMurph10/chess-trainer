@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Piece } from "./Piece";
 import { MoveBadge } from "./MoveBadge";
 import { MATE_CP, winPercent, type MoveLabel } from "@/lib/chess/review";
+import { playSound } from "@/lib/chess/sounds";
 const names: Record<PieceSymbol, string> = {
   p: "pawn",
   n: "knight",
@@ -52,20 +53,35 @@ export function Board({
     const rank = Number(sq[1]);
     return orientation === "w" ? 8 - rank : rank - 1;
   };
-  // Slide the moved piece from its origin square, like a real board, when the new
-  // position is exactly the previous one plus `lastMove`. Dropped pieces do not slide.
+  // When the new position is exactly the previous one plus `lastMove`, play the move's
+  // sound and slide the piece from its origin square. Dropped pieces do not slide.
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = fen;
     if (before === fen) return;
     const wasDrop = dropped.current;
     dropped.current = false;
-    if (mini || wasDrop || !lastMove) return setSlide((s) => ({ id: s.id, squares: {} }));
+    const still = () => setSlide((s) => ({ id: s.id, squares: {} }));
+    if (mini || !lastMove) return still();
     try {
       const replay = new Chess(before);
       const move = replay.move({ from: lastMove.from, to: lastMove.to, promotion: "q" });
-      if (placement(replay.fen()) !== placement(fen) && !move.isPromotion())
-        return setSlide((s) => ({ id: s.id, squares: {} }));
+      if (placement(replay.fen()) !== placement(fen) && !move.isPromotion()) return still();
+      const after = new Chess(fen);
+      playSound(
+        after.isGameOver()
+          ? "end"
+          : after.inCheck()
+            ? "check"
+            : move.isPromotion()
+              ? "promote"
+              : move.isKingsideCastle() || move.isQueensideCastle()
+                ? "castle"
+                : move.captured
+                  ? "capture"
+                  : "move",
+      );
+      if (wasDrop) return still();
       const pairs: [string, string][] = [[move.from, move.to]];
       if (move.isKingsideCastle()) pairs.push([`h${move.to[1]}`, `f${move.to[1]}`]);
       if (move.isQueensideCastle()) pairs.push([`a${move.to[1]}`, `d${move.to[1]}`]);
@@ -74,7 +90,7 @@ export function Board({
         squares[to] = { dx: column(from) - column(to), dy: row(from) - row(to) };
       setSlide((s) => ({ id: s.id + 1, squares }));
     } catch {
-      setSlide((s) => ({ id: s.id, squares: {} }));
+      still();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen]);

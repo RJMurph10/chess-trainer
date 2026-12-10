@@ -22,7 +22,7 @@ import { getOpening, detectOpening } from "@/lib/chess/library";
 import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
-import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
@@ -64,6 +64,7 @@ function PlayOpening() {
   const followsTheory = moves.every((m, i) => book[i] === m);
   const inBook = followsTheory && moves.length < book.length;
   const reviews = useMoveReview(moves);
+  const rated = useLastMoveRated(moves, reviews);
   const analysis = usePositionAnalysis(chess.fen());
   const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   const reached = detectOpening(moves.slice(0, cursor));
@@ -94,6 +95,8 @@ function PlayOpening() {
   }, [active, review, resigned, generation]);
   useEffect(() => {
     if (!active || review || resigned || final.isGameOver() || final.turn() === side) return;
+    // Let your move's rating icon appear before Stockfish answers.
+    if (!rated) return;
     let cancelled = false;
     const version = run.current;
     setBusy(true);
@@ -138,7 +141,7 @@ function PlayOpening() {
     return () => {
       cancelled = true;
     };
-  }, [moves, active, review, resigned, generation]);
+  }, [moves, rated, active, review, resigned, generation]);
   const start = () => {
     setActive(false);
     engine.current?.destroy();

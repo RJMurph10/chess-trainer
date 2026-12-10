@@ -21,7 +21,7 @@ import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
-import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
 import { getAnalyzer } from "@/lib/chess/analyzer";
 import { uciToMove } from "@/lib/chess/review";
@@ -60,6 +60,7 @@ function Training() {
   const onBook = deviation === -1;
   const yourTurn = chess.turn() === side;
   const reviews = useMoveReview(moves);
+  const rated = useLastMoveRated(moves, reviews);
   const analysis = usePositionAnalysis(chess.fen());
   const yourIndex = moves.reduce(
     (found, _, i) => ((i % 2 === 0) === (side === "w") ? i : found),
@@ -79,7 +80,8 @@ function Training() {
   // The coach answers every move: with the book reply while you stay on the line,
   // otherwise with Stockfish's best move so you can play any idea out.
   useEffect(() => {
-    if (complete || !line || chess.isGameOver() || chess.turn() === side) return;
+    // Wait until your move has its rating icon, then let it show for a moment.
+    if (complete || !line || !rated || chess.isGameOver() || chess.turn() === side) return;
     let cancelled = false;
     const fen = chess.fen();
     const timer = setTimeout(async () => {
@@ -97,14 +99,14 @@ function Training() {
       if (cancelled) return;
       setThinking(false);
       if (next) setMoves([...moves, next]);
-    }, 450);
+    }, 700);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       setThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, side, complete, id, variation]);
+  }, [key, rated, side, complete, id, variation]);
   useEffect(() => {
     if (complete || !onBook || book.length === 0 || moves.length < book.length) return;
     setComplete(true);

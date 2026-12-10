@@ -53,9 +53,19 @@ class Analyzer {
     return new Promise<EngineLine[]>((resolve, reject) => {
       const lines = new Map<number, EngineLine>();
       const timer = setTimeout(() => {
-        this.listener = null;
+        // Wait for the stopped search to report, so its late "bestmove" cannot
+        // finish the next request early.
+        const give = setTimeout(() => {
+          this.listener = null;
+          reject(new Error("Analysis timed out"));
+        }, 2000);
+        this.listener = (message) => {
+          if (!message.startsWith("bestmove")) return;
+          clearTimeout(give);
+          this.listener = null;
+          reject(new Error("Analysis timed out"));
+        };
         this.worker.postMessage("stop");
-        reject(new Error("Analysis timed out"));
       }, movetime + 10000);
       this.listener = (message) => {
         if (message.startsWith("info ") && message.includes(" pv ")) {
