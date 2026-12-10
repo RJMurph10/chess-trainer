@@ -6,7 +6,7 @@ export const Route = createFileRoute("/explorer")({
   head: () =>
     pageHead(
       "Opening Explorer",
-      "Explore twelve chess openings, play legal variations, and discover strategic ideas.",
+      "Explore every named chess opening, from the Catalan to the Sicilian, play any move, and see how it rates.",
     ),
   component: () => (
     <AppShell>

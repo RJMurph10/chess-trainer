@@ -5,7 +5,8 @@ import { Bookmark, Plus, Trash2, Check, Pencil, ArrowUpRight, BookOpen } from "l
 import { AppShell } from "@/components/AppShell";
 import { Board } from "@/components/chess/Board";
 import { Button } from "@/components/ui/button";
-import { getOpening, pageHead } from "@/lib/chess/openings";
+import { pageHead } from "@/lib/chess/openings";
+import { getOpening } from "@/lib/chess/library";
 import { useProfile } from "@/lib/chess/storage";
 export const Route = createFileRoute("/repertoire")({
   head: () =>

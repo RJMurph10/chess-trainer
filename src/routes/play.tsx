@@ -17,8 +17,13 @@ import { AppShell } from "@/components/AppShell";
 import { Board } from "@/components/chess/Board";
 import { MoveList } from "@/components/chess/MoveList";
 import { Button } from "@/components/ui/button";
-import { getOpening, openings, pageHead } from "@/lib/chess/openings";
+import { pageHead } from "@/lib/chess/openings";
+import { getOpening, detectOpening } from "@/lib/chess/library";
+import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
+import { CoachFeedback } from "@/components/chess/CoachFeedback";
+import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { EvalBox } from "@/components/chess/EvalBox";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
     typeof search["opening"] === "string" ? { opening: search["opening"] } : {},
@@ -58,6 +63,10 @@ function PlayOpening() {
   const book = line?.moves ?? [];
   const followsTheory = moves.every((m, i) => book[i] === m);
   const inBook = followsTheory && moves.length < book.length;
+  const reviews = useMoveReview(moves);
+  const analysis = usePositionAnalysis(chess.fen());
+  const current = cursor > 0 ? reviews[cursor - 1] : undefined;
+  const reached = detectOpening(moves.slice(0, cursor));
   useEffect(() => {
     if (!active || review || resigned) return;
     let alive = true;
@@ -235,8 +244,21 @@ function PlayOpening() {
             disabled={
               !active || busy || review || resigned || chess.turn() !== side || final.isGameOver()
             }
+            evaluation={active ? (analysis?.cp ?? 0) : undefined}
+            badge={last && current?.label ? { square: last.to, label: current.label } : undefined}
             {...(last ? { lastMove: last } : {})}
           />
+          {active && (
+            <div className="mt-3 space-y-3">
+              <EvalBox fen={chess.fen()} analysis={analysis} />
+              <CoachFeedback review={current} />
+              {reached && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Opening: <span className="text-foreground">{reached}</span>
+                </p>
+              )}
+            </div>
+          )}
           <div className="mt-3 flex justify-between text-xs">
             <span>You · {side === "w" ? "White" : "Black"}</span>
             <span role="status" className={busy ? "text-warning" : "text-primary"}>
@@ -337,21 +359,14 @@ function PlayOpening() {
           <div className="space-y-4 p-5">
             <label className="block">
               <span className="mb-2 block text-xs text-muted-foreground">Opening</span>
-              <select
-                className="field"
+              <OpeningSelect
                 value={id}
                 disabled={active}
-                onChange={(e) => {
-                  setId(e.target.value);
+                onChange={(next) => {
+                  setId(next);
                   setVariation(0);
                 }}
-              >
-                {openings.map((o) => (
-                  <option value={o.id} key={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
+              />
             </label>
             <label className="block">
               <span className="mb-2 block text-xs text-muted-foreground">Variation</span>
@@ -448,6 +463,7 @@ function PlayOpening() {
               <div className="max-h-52 overflow-auto">
                 <MoveList
                   moves={moves}
+                  reviews={reviews}
                   cursor={cursor}
                   onSelect={(n) => {
                     if (!busy) {

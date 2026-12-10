@@ -1,0 +1,5 @@
+Piece set "cburnett" by Colin M.L. Burnett.
+Licensed under the GNU General Public License, version 2 or later (GPLv2+);
+also available from Wikimedia Commons under GFDL / BSD / GPL.
+Files taken from the Lichess project (github.com/lichess-org/lila, public/piece/cburnett).
+https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces
