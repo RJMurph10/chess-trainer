@@ -24,6 +24,7 @@ import { ChessEngine, strengths } from "@/lib/chess/engine";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
+import { MoveStrip } from "@/components/chess/MoveStrip";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
     typeof search["opening"] === "string" ? { opening: search["opening"] } : {},
@@ -223,7 +224,7 @@ function PlayOpening() {
                 : "Ready for your next game";
   return (
     <AppShell>
-      <div className="mb-7">
+      <div className="page-intro mb-7">
         <p className="eyebrow mb-2">Theory meets the board</p>
         <h1 className="text-3xl font-bold">Play Against an Opening</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -232,6 +233,19 @@ function PlayOpening() {
       </div>
       <div className="opening-layout">
         <section>
+          {active && (
+            <MoveStrip
+              moves={moves}
+              cursor={cursor}
+              reviews={reviews}
+              onSelect={(n) => {
+                if (!busy) {
+                  setReview(true);
+                  setCursor(n);
+                }
+              }}
+            />
+          )}
           <div className="mb-3 flex items-center justify-between text-xs">
             <span className="flex items-center gap-2">
               <Cpu size={16} className="text-primary" />

@@ -19,6 +19,7 @@ import { MoveList } from "./MoveList";
 import { CoachFeedback } from "./CoachFeedback";
 import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "./EvalBox";
+import { MoveStrip } from "./MoveStrip";
 import { allOpenings, getOpening, detectOpening, lineCount } from "@/lib/chess/library";
 import { OpeningSelect } from "./OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
@@ -73,7 +74,7 @@ export function OpeningStudy() {
   const reached = detectOpening(moves.slice(0, cursor));
   return (
     <>
-      <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+      <div className="page-intro mb-7 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="eyebrow mb-2">Discover the position. Understand the plan.</div>
           <h1 className="text-3xl font-bold">Opening Explorer</h1>
@@ -114,6 +115,7 @@ export function OpeningStudy() {
       </div>
       <div className="opening-layout">
         <section>
+          <MoveStrip moves={moves} cursor={cursor} onSelect={setCursor} reviews={reviews} />
           <div className="mb-3 flex items-center gap-2 text-xs">
             <span className="flex size-7 items-center justify-center rounded-full bg-secondary">
               {orientation === "w" ? "B" : "W"}

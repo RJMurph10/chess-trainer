@@ -23,6 +23,7 @@ import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
 import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
+import { MoveStrip } from "@/components/chess/MoveStrip";
 import { getAnalyzer } from "@/lib/chess/analyzer";
 import { uciToMove } from "@/lib/chess/review";
 export const Route = createFileRoute("/training")({
@@ -175,7 +176,7 @@ function Training() {
         : "Coach is replying with the book move…";
   return (
     <AppShell>
-      <div className="mb-7">
+      <div className="page-intro mb-7">
         <p className="eyebrow mb-2">Recall. Repeat. Remember.</p>
         <h1 className="text-3xl font-bold">Opening Training</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your move, from memory.</p>
@@ -237,6 +238,7 @@ function Training() {
       </div>
       <div className="opening-layout">
         <section>
+          <MoveStrip moves={moves} cursor={cursor} reviews={reviews} />
           <div className="mb-3 flex justify-between text-xs text-muted-foreground">
             <span>{opening.name}</span>
             <span>{side === "w" ? "White" : "Black"} to practice</span>

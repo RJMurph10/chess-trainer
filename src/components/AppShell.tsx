@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="page-content">{children}</main>
-        <footer className="mx-6 mb-5 flex justify-between border-t border-border pt-4 text-[10px] text-muted-foreground sm:mx-9">
+        <footer className="footer-note mx-6 mb-5 flex justify-between border-t border-border pt-4 text-[10px] text-muted-foreground sm:mx-9">
           <span>
             OpeningLab <span className="mx-2">/</span> One move ahead.
           </span>
