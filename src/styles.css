@@ -75,54 +75,59 @@
   --color-board-light: var(--board-light);
   --color-board-dark: var(--board-dark);
   --color-board-selected: var(--board-selected);
+  --color-primary-hover: var(--primary-hover);
   --color-success: var(--success);
   --color-warning: var(--warning);
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.155 0.003 160);
-  --foreground: oklch(0.94 0.003 100);
-  --card: oklch(0.205 0.004 160);
+  --radius: 0.375rem;
+  /* Dark charcoal "club" palette with green accents, in the spirit of popular chess sites. */
+  --background: oklch(0.3 0.006 70);
+  --foreground: oklch(0.97 0.002 90);
+  --card: oklch(0.255 0.005 75);
   --card-foreground: var(--foreground);
-  --popover: var(--card);
+  --popover: oklch(0.255 0.005 75);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.78 0.14 133);
-  --primary-foreground: oklch(0.19 0.025 140);
-  --secondary: oklch(0.26 0.005 160);
+  --primary: oklch(0.71 0.14 130);
+  --primary-foreground: oklch(0.99 0 0);
+  --primary-hover: oklch(0.78 0.15 128);
+  --primary-shadow: oklch(0.5 0.1 135);
+  --secondary: oklch(0.355 0.006 70);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.235 0.005 160);
-  --muted-foreground: oklch(0.64 0.005 160);
-  --accent: oklch(0.285 0.015 140);
-  --accent-foreground: var(--primary);
-  --destructive: oklch(0.577 0.245 27.325);
+  --muted: oklch(0.33 0.006 70);
+  --muted-foreground: oklch(0.7 0.005 80);
+  --accent: oklch(0.36 0.006 70);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.6 0.2 27);
   --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.295 0.005 160);
-  --input: var(--border);
+  --border: oklch(0.37 0.006 70);
+  --input: oklch(0.4 0.006 70);
   --ring: var(--primary);
-  --board-light: oklch(0.89 0.028 100);
-  --board-dark: oklch(0.56 0.055 150);
-  --board-selected: oklch(0.79 0.12 110);
+  --board-light: oklch(0.93 0.04 110);
+  --board-dark: oklch(0.61 0.1 130);
+  --board-highlight-light: oklch(0.95 0.14 108);
+  --board-highlight-dark: oklch(0.8 0.15 115);
+  --board-selected: var(--board-highlight-dark);
   --piece-light: oklch(0.98 0.008 100);
   --piece-dark: oklch(0.23 0.006 160);
   --piece-outline: oklch(0.16 0.003 160);
   --success: var(--primary);
-  --warning: oklch(0.77 0.12 65);
-  --sidebar: oklch(0.18 0.004 160);
+  --warning: oklch(0.8 0.14 75);
   --shadow-piece: 0 2px 2px oklch(0.1 0 0 / 25%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.18 0.004 160);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --sidebar: oklch(0.245 0.006 75);
+  --sidebar-foreground: oklch(0.9 0.003 90);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.2 0.005 75);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(0.2 0.005 75);
+  --sidebar-ring: var(--primary);
 }
 
 .dark {
@@ -190,7 +195,7 @@ h3 {
   inset: 0 auto 0 0;
   width: 224px;
   background: var(--sidebar);
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
   padding: 30px 18px 20px;
@@ -215,19 +220,20 @@ h3 {
   gap: 12px;
   height: 44px;
   padding: 0 13px;
-  border-radius: 6px;
-  color: var(--muted-foreground);
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 4px;
+  color: var(--sidebar-foreground);
+  font-size: 14px;
+  font-weight: 700;
   transition: background 150ms;
 }
 .nav-link:hover {
-  color: var(--foreground);
-  background: var(--muted);
+  color: var(--sidebar-accent-foreground);
+  background: var(--sidebar-accent);
 }
 .nav-link.active {
-  background: var(--accent);
-  color: var(--primary);
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 .nav-link svg {
   width: 18px;
@@ -237,8 +243,8 @@ h3 {
   margin-left: 224px;
 }
 .topbar {
-  height: 76px;
-  border-bottom: 1px solid var(--border);
+  height: 64px;
+  border-bottom: 1px solid oklch(0 0 0 / 25%);
   padding: 0 36px;
   display: flex;
   align-items: center;
@@ -257,8 +263,8 @@ h3 {
   font-weight: 600;
 }
 .panel {
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 6px;
   background: var(--card);
   overflow: hidden;
 }
@@ -269,22 +275,45 @@ h3 {
   border-bottom: 1px solid var(--border);
   padding: 18px 20px;
 }
+.board-frame {
+  width: 100%;
+}
+/*
+ * Fixed 8x8 geometry: both tracks are equal fractions of a square container, and every
+ * square is itself 1:1. Pieces are absolutely positioned so square content can never
+ * stretch or shrink a row or column.
+ */
 .board {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px oklch(0 0 0 / 35%);
+  user-select: none;
 }
 .board-square {
   position: relative;
+  display: block;
   width: 100%;
   height: 100%;
-  padding: 0;
-  border-radius: 0;
+  aspect-ratio: 1 / 1;
   min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  cursor: pointer;
   touch-action: manipulation;
+}
+.board-square:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px oklch(1 0 0 / 70%);
+  z-index: 4;
 }
 .board-square.light {
   background: var(--board-light);
@@ -292,59 +321,87 @@ h3 {
 .board-square.dark {
   background: var(--board-dark);
 }
-.board-square.last {
-  background: color-mix(in oklab, var(--board-selected) 65%, var(--board-dark));
+.board-square.light.last,
+.board-square.light.selected {
+  background: var(--board-highlight-light);
 }
-.board-square.selected {
-  background: var(--board-selected);
-}
-.board-square:hover {
-  filter: brightness(1.05);
+.board-square.dark.last,
+.board-square.dark.selected {
+  background: var(--board-highlight-dark);
 }
 .piece {
-  width: 84%;
-  height: 84%;
-  filter: drop-shadow(var(--shadow-piece));
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.board-square .piece {
+  position: absolute;
+  inset: 0;
   z-index: 2;
-}
-.piece.white {
-  fill: var(--piece-light);
-  stroke: var(--piece-outline);
-}
-.piece.black {
-  fill: var(--piece-dark);
-  stroke: var(--piece-outline);
-}
-.piece .detail {
-  fill: none;
-  stroke: currentColor;
-}
-.piece.white .detail {
-  color: var(--piece-dark);
-}
-.piece.black .detail {
-  color: var(--board-light);
 }
 .coordinate {
   position: absolute;
-  font-size: 10px;
+  font-size: clamp(8px, 1.2vw, 12px);
   font-weight: 700;
   line-height: 1;
   z-index: 3;
+  pointer-events: none;
+}
+.coordinate.rank {
+  top: 4%;
+  left: 5%;
+}
+.coordinate.file {
+  bottom: 3%;
+  right: 4%;
 }
 .light .coordinate {
   color: var(--board-dark);
 }
-.dark .coordinate,
-.last .coordinate {
+.dark .coordinate {
   color: var(--board-light);
 }
 .legal-dot {
   position: absolute;
-  width: 24%;
-  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  width: 33%;
+  height: 33%;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
-  background: color-mix(in oklab, var(--piece-dark) 25%, transparent);
+  background: oklch(0 0 0 / 14%);
+  z-index: 3;
+  pointer-events: none;
+}
+.legal-capture {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 clamp(3px, 0.6vw, 7px) oklch(0 0 0 / 14%);
+  z-index: 3;
+  pointer-events: none;
+}
+.promotion-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--card);
+}
+.promotion-bar button {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  background: var(--board-light);
+}
+.promotion-bar button:hover {
+  background: var(--board-highlight-light);
 }
 .opening-layout {
   display: grid;
@@ -366,12 +423,9 @@ h3 {
 .mini-board .coordinate {
   display: none;
 }
-.mini-board .piece {
-  width: 90%;
-  height: 90%;
-}
 .mini-board .board {
   border-radius: 0;
+  box-shadow: none;
 }
 .progress-track {
   height: 5px;

@@ -53,16 +53,16 @@ export function Board({
     setSelected(piece?.color === chess.turn() ? square : null);
   };
   return (
-    <div className={mini ? "mini-board" : ""}>
+    <div className={mini ? "board-frame mini-board" : "board-frame"}>
       <div className="board" role="group" aria-label="Interactive chessboard">
         {squares.map((square, i) => {
           const piece = chess.get(square);
           const light = (Math.floor(i / 8) + (i % 8)) % 2 === 0;
           const isLast = lastMove?.from === square || lastMove?.to === square;
           return (
-            <Button
+            <button
+              type="button"
               key={square}
-              variant="board"
               className={`board-square ${light ? "light" : "dark"} ${isLast ? "last" : ""} ${selected === square ? "selected" : ""}`}
               aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${names[piece.type]}` : " empty"}`}
               onClick={() => choose(square)}
@@ -78,20 +78,18 @@ export function Board({
                 if (!disabled && /^[a-h][1-8]$/.test(from)) play(from, square);
               }}
             >
-              {i % 8 === 0 && <span className="coordinate top-1 left-1">{square[1]}</span>}
-              {i >= 56 && <span className="coordinate bottom-1 right-1">{square[0]}</span>}
-              {piece && <Piece type={piece.type} color={piece.color} />}{" "}
-              {legal.some((m) => m.to === square) && <span className="legal-dot" />}
-            </Button>
+              {i % 8 === 0 && <span className="coordinate rank">{square[1]}</span>}
+              {i >= 56 && <span className="coordinate file">{square[0]}</span>}
+              {piece && <Piece type={piece.type} color={piece.color} />}
+              {legal.some((m) => m.to === square) && (
+                <span className={piece ? "legal-capture" : "legal-dot"} />
+              )}
+            </button>
           );
         })}
       </div>
       {promotion && (
-        <div
-          className="flex items-center justify-center gap-2 bg-secondary p-3"
-          role="dialog"
-          aria-label="Choose promotion"
-        >
+        <div className="promotion-bar" role="dialog" aria-label="Choose promotion">
           <span className="text-xs">Promote to</span>
           {(["q", "r", "b", "n"] as const).map((type) => (
             <Button

@@ -11,7 +11,8 @@ const buttonVariants = cva(
       variant: {
         board:
           "focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
-        default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
+        default:
+          "bg-primary font-bold text-primary-foreground shadow-[0_3px_0_var(--primary-shadow)] hover:bg-primary-hover active:translate-y-px active:shadow-[0_2px_0_var(--primary-shadow)]",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
