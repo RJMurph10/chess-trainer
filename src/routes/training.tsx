@@ -21,8 +21,9 @@ import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { useProfile } from "@/lib/chess/storage";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
-import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
+import { MoveStrip } from "@/components/chess/MoveStrip";
 import { getAnalyzer } from "@/lib/chess/analyzer";
 import { uciToMove } from "@/lib/chess/review";
 export const Route = createFileRoute("/training")({
@@ -60,6 +61,7 @@ function Training() {
   const onBook = deviation === -1;
   const yourTurn = chess.turn() === side;
   const reviews = useMoveReview(moves);
+  const rated = useLastMoveRated(moves, reviews);
   const analysis = usePositionAnalysis(chess.fen());
   const yourIndex = moves.reduce(
     (found, _, i) => ((i % 2 === 0) === (side === "w") ? i : found),
@@ -79,7 +81,8 @@ function Training() {
   // The coach answers every move: with the book reply while you stay on the line,
   // otherwise with Stockfish's best move so you can play any idea out.
   useEffect(() => {
-    if (complete || !line || chess.isGameOver() || chess.turn() === side) return;
+    // Wait until your move has its rating icon, then let it show for a moment.
+    if (complete || !line || !rated || chess.isGameOver() || chess.turn() === side) return;
     let cancelled = false;
     const fen = chess.fen();
     const timer = setTimeout(async () => {
@@ -97,14 +100,14 @@ function Training() {
       if (cancelled) return;
       setThinking(false);
       if (next) setMoves([...moves, next]);
-    }, 450);
+    }, 700);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       setThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, side, complete, id, variation]);
+  }, [key, rated, side, complete, id, variation]);
   useEffect(() => {
     if (complete || !onBook || book.length === 0 || moves.length < book.length) return;
     setComplete(true);
@@ -173,7 +176,7 @@ function Training() {
         : "Coach is replying with the book move…";
   return (
     <AppShell>
-      <div className="mb-7">
+      <div className="page-intro mb-7">
         <p className="eyebrow mb-2">Recall. Repeat. Remember.</p>
         <h1 className="text-3xl font-bold">Opening Training</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your move, from memory.</p>
@@ -235,6 +238,7 @@ function Training() {
       </div>
       <div className="opening-layout">
         <section>
+          <MoveStrip moves={moves} cursor={cursor} reviews={reviews} />
           <div className="mb-3 flex justify-between text-xs text-muted-foreground">
             <span>{opening.name}</span>
             <span>{side === "w" ? "White" : "Black"} to practice</span>

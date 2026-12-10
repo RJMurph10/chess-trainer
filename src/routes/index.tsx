@@ -51,7 +51,7 @@ function Dashboard() {
   const studied = profile.saved.filter((s) => s.studied).length;
   return (
     <AppShell>
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="page-intro mb-7 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="mb-2 text-xs text-muted-foreground">YOUR OPENING WORKSPACE</p>
           <h1 className="text-[28px] font-bold sm:text-3xl">

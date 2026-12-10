@@ -10,8 +10,11 @@ import {
   ArrowUpRight,
   Flame,
   CircleHelp,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { onSoundChange, primeSound, setSoundEnabled, soundEnabled } from "@/lib/chess/sounds";
 import { Button } from "@/components/ui/button";
 import { Piece } from "@/components/chess/Piece";
 import { useProfile } from "@/lib/chess/storage";
@@ -39,6 +42,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const current = navigation.find((n) => n.to === pathname);
   const { profile } = useProfile();
+  const [sound, setSound] = useState(true);
+  useEffect(() => {
+    setSound(soundEnabled());
+    primeSound();
+    return onSoundChange(setSound);
+  }, []);
   const today = new Date().toISOString().slice(0, 10);
   const practiced = profile.practices.some((p) => p.date.startsWith(today));
   return (
@@ -105,6 +114,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {practiced ? "Practiced today" : "Daily practice"}
               </span>
             </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              title={sound ? "Mute move sounds" : "Turn move sounds on"}
+              aria-label={sound ? "Mute move sounds" : "Turn move sounds on"}
+              aria-pressed={sound}
+              onClick={() => setSoundEnabled(!sound)}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </Button>
             <Button asChild variant="ghost" size="icon" title="Explore opening ideas">
               <Link to="/explorer" aria-label="Explore opening ideas">
                 <CircleHelp />
@@ -116,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="page-content">{children}</main>
-        <footer className="mx-6 mb-5 flex justify-between border-t border-border pt-4 text-[10px] text-muted-foreground sm:mx-9">
+        <footer className="footer-note mx-6 mb-5 flex justify-between border-t border-border pt-4 text-[10px] text-muted-foreground sm:mx-9">
           <span>
             OpeningLab <span className="mx-2">/</span> One move ahead.
           </span>

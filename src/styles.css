@@ -422,42 +422,58 @@ h3 {
   top: auto;
   bottom: 4px;
 }
-/* Move-quality badges (book, best, blunder…) */
+/* Move-quality badges (book, best, blunder…): one SVG each, flat disc + white glyph */
 .move-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   flex-shrink: 0;
-  border-radius: 50%;
-  color: oklch(0.99 0 0);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1.5px oklch(0 0 0 / 35%));
 }
-.move-badge svg {
-  width: 62%;
-  height: 62%;
+.badge-disc {
+  fill: var(--label);
 }
-.move-badge-glyph {
-  font-size: 0.55em;
+.badge-shade {
+  fill: oklch(0 0 0 / 12%);
+}
+.badge-glyph {
+  fill: oklch(1 0 0);
+  font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 900;
+  text-anchor: middle;
+  dominant-baseline: central;
+  letter-spacing: -0.6px;
+}
+.badge-fill {
+  fill: oklch(1 0 0);
+}
+.badge-stroke {
+  fill: none;
+  stroke: oklch(1 0 0);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.badge-spine {
+  fill: none;
+  stroke: var(--label);
+  stroke-width: 0.9;
 }
 .square-badge {
   position: absolute;
-  top: -14%;
-  right: -14%;
-  width: 44%;
-  height: 44%;
-  font-size: clamp(16px, 2.6vw, 34px);
-  box-shadow: 0 2px 4px oklch(0 0 0 / 35%);
+  top: -12%;
+  right: -12%;
+  width: 40%;
+  height: auto;
+  aspect-ratio: 1;
   z-index: 8;
   pointer-events: none;
   animation: badge-pop 260ms 140ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 .square-badge.edge-right {
-  right: 2%;
+  right: 3%;
 }
 .square-badge.edge-top {
-  top: 2%;
+  top: 3%;
 }
 @keyframes badge-pop {
   from {
@@ -470,18 +486,12 @@ h3 {
   }
 }
 .list-badge {
-  width: 16px;
-  height: 16px;
-  font-size: 18px;
-}
-.list-badge svg {
-  width: 11px !important;
-  height: 11px !important;
+  width: 15px;
+  height: 15px;
 }
 .coach-badge {
-  width: 36px;
-  height: 36px;
-  font-size: 30px;
+  width: 34px;
+  height: 34px;
 }
 .coach-feedback {
   display: flex;
@@ -525,9 +535,6 @@ h3 {
 }
 .label-blunder {
   --label: var(--label-blunder);
-}
-.move-badge {
-  background: var(--label);
 }
 .coach-feedback .coach-title {
   color: var(--label);
@@ -849,4 +856,136 @@ h3 {
   margin-top: 2px;
   font-size: 10px;
   color: var(--muted-foreground);
+}
+/* Mobile move strip (shown on phones in place of the move table) */
+.move-strip {
+  display: none;
+}
+@media (max-width: 640px) {
+  .move-strip {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -12px 6px;
+    padding: 6px 12px;
+    background: oklch(0.22 0.005 75);
+    white-space: nowrap;
+  }
+  .move-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .strip-item {
+    display: inline-flex;
+    align-items: center;
+  }
+  .strip-number {
+    margin: 0 2px 0 6px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .strip-move {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: oklch(0.88 0.003 90);
+  }
+  .strip-move.current {
+    background: oklch(0.4 0.006 70);
+    color: oklch(1 0 0);
+  }
+  .strip-badge {
+    width: 15px;
+    height: 15px;
+  }
+  .strip-empty {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+
+  /* Phone-first layout: compact header, edge-to-edge board, tighter panels. */
+  .page-content {
+    padding: 12px 12px 20px;
+  }
+  .page-intro {
+    margin-bottom: 10px !important;
+  }
+  .page-intro .eyebrow,
+  .page-intro p {
+    display: none;
+  }
+  .page-intro h1 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  .page-intro button,
+  .page-intro a {
+    height: 34px;
+    font-size: 13px;
+  }
+  .field {
+    height: 36px;
+    font-size: 13px;
+  }
+  .opening-layout .board-frame:not(.mini-board) {
+    margin-inline: -12px;
+  }
+  .feature-layout .board-frame:not(.mini-board) {
+    margin-inline: -20px;
+  }
+  .board-frame:not(.mini-board) .board {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .board-row {
+    gap: 0;
+  }
+  .eval-bar {
+    flex-basis: 9px;
+    border-radius: 0;
+  }
+  .eval-text {
+    display: none;
+  }
+  .move-grid {
+    display: none;
+  }
+  .panel-header {
+    padding: 12px 14px;
+  }
+  .coach-feedback {
+    min-height: 52px;
+    padding: 8px 12px;
+  }
+  .coach-badge {
+    width: 28px;
+    height: 28px;
+  }
+  .coach-title {
+    font-size: 14px;
+  }
+  .eval-box {
+    padding: 8px 10px;
+  }
+  .eval-pill {
+    min-width: 56px;
+    height: 30px;
+    font-size: 15px;
+  }
+  .stat-value {
+    font-size: 22px;
+  }
+  .footer-note {
+    display: none;
+  }
+}
+.opening-layout > *,
+.dashboard-layout > *,
+.feature-layout > * {
+  min-width: 0;
 }

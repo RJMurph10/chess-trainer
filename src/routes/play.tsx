@@ -22,8 +22,9 @@ import { getOpening, detectOpening } from "@/lib/chess/library";
 import { OpeningSelect } from "@/components/chess/OpeningSelect";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
-import { useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
+import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
 import { EvalBox } from "@/components/chess/EvalBox";
+import { MoveStrip } from "@/components/chess/MoveStrip";
 export const Route = createFileRoute("/play")({
   validateSearch: (search: Record<string, unknown>): { opening?: string } =>
     typeof search["opening"] === "string" ? { opening: search["opening"] } : {},
@@ -64,6 +65,7 @@ function PlayOpening() {
   const followsTheory = moves.every((m, i) => book[i] === m);
   const inBook = followsTheory && moves.length < book.length;
   const reviews = useMoveReview(moves);
+  const rated = useLastMoveRated(moves, reviews);
   const analysis = usePositionAnalysis(chess.fen());
   const current = cursor > 0 ? reviews[cursor - 1] : undefined;
   const reached = detectOpening(moves.slice(0, cursor));
@@ -94,6 +96,8 @@ function PlayOpening() {
   }, [active, review, resigned, generation]);
   useEffect(() => {
     if (!active || review || resigned || final.isGameOver() || final.turn() === side) return;
+    // Let your move's rating icon appear before Stockfish answers.
+    if (!rated) return;
     let cancelled = false;
     const version = run.current;
     setBusy(true);
@@ -138,7 +142,7 @@ function PlayOpening() {
     return () => {
       cancelled = true;
     };
-  }, [moves, active, review, resigned, generation]);
+  }, [moves, rated, active, review, resigned, generation]);
   const start = () => {
     setActive(false);
     engine.current?.destroy();
@@ -220,7 +224,7 @@ function PlayOpening() {
                 : "Ready for your next game";
   return (
     <AppShell>
-      <div className="mb-7">
+      <div className="page-intro mb-7">
         <p className="eyebrow mb-2">Theory meets the board</p>
         <h1 className="text-3xl font-bold">Play Against an Opening</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -229,6 +233,19 @@ function PlayOpening() {
       </div>
       <div className="opening-layout">
         <section>
+          {active && (
+            <MoveStrip
+              moves={moves}
+              cursor={cursor}
+              reviews={reviews}
+              onSelect={(n) => {
+                if (!busy) {
+                  setReview(true);
+                  setCursor(n);
+                }
+              }}
+            />
+          )}
           <div className="mb-3 flex items-center justify-between text-xs">
             <span className="flex items-center gap-2">
               <Cpu size={16} className="text-primary" />

@@ -83,9 +83,9 @@ export function useMoveReview(moves: string[]): MoveReview[] {
         after.move(san);
         if (!isBookPosition(after.fen()) && !graded.has(id)) {
           try {
-            graded.set(id, await grade(fen, san));
+            graded.set(id, await grade(fen, san).catch(() => grade(fen, san)));
           } catch {
-            return;
+            // Skip this move for now; it is retried the next time the game changes.
           }
           if (!alive) return;
           setVersion((v) => v + 1);
@@ -197,4 +197,19 @@ export function usePositionAnalysis(fen: string): PositionAnalysis | undefined {
 /** Engine evaluation of a position, in centipawns from White's point of view. */
 export function usePositionEval(fen: string) {
   return usePositionAnalysis(fen)?.cp ?? 0;
+}
+
+/**
+ * True once the last move of the game has its rating (or after `timeout` ms), so an
+ * opponent can wait to reply until the player has seen the icon for their move.
+ */
+export function useLastMoveRated(moves: string[], reviews: MoveReview[], timeout = 4000) {
+  const key = moves.join(" ");
+  const [expired, setExpired] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setExpired(key), timeout);
+    return () => clearTimeout(timer);
+  }, [key, timeout]);
+  if (moves.length === 0) return true;
+  return Boolean(reviews[moves.length - 1]?.label) || expired === key;
 }
