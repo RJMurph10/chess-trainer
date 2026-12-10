@@ -159,3 +159,152 @@ export function detectOpening(moves: string[]) {
   }
   return name;
 }
+
+/* ------------------------------------------------------------------
+ * Opponent defenses: the different ways the other side can meet an opening.
+ * ------------------------------------------------------------------ */
+
+/** ECO names that belong to each curated opening, beyond its own variations. */
+const curatedFamilies: Record<string, (name: string) => boolean> = {
+  "queens-gambit": (n) =>
+    /^(Queen's Gambit( Declined| Accepted)?|Slav Defense|Semi-Slav Defense|Tarrasch Defense)(:|,|$)/.test(
+      n,
+    ),
+  "ruy-lopez": (n) => /^Ruy Lopez(:|$)/.test(n),
+  "italian-game": (n) => /^Italian Game(:|$)/.test(n),
+  "london-system": (n) => n.includes("London System"),
+  "english-opening": (n) => /^English Opening(:|$)/.test(n),
+  "vienna-game": (n) => /^Vienna (Game|Gambit)/.test(n),
+  "caro-kann": (n) => /^Caro-Kann Defense(:|$)/.test(n),
+  sicilian: (n) => /^Sicilian Defense(:|$)/.test(n),
+  french: (n) => /^French Defense(:|$)/.test(n),
+  "kings-indian": (n) => /^King's Indian Defense(:|$)/.test(n),
+  scandinavian: (n) => /^Scandinavian Defense(:|$)/.test(n),
+  "queens-gambit-declined": (n) => /^Queen's Gambit Declined(:|$)/.test(n),
+};
+
+export interface DefenseLine extends Variation {
+  /** Index in the opening's own `variations`, when the line is one of them. */
+  source?: number;
+}
+export interface Defense {
+  name: string;
+  lines: DefenseLine[];
+}
+
+const baseName = (name: string) =>
+  name
+    .replace(/ \(\d+\)$/, "")
+    .replace(/ · .*$/, "")
+    .split(",")[0]
+    ?.trim() ?? name;
+
+function uniqueNames(lines: DefenseLine[]) {
+  const used = new Map<string, number>();
+  for (const l of lines) {
+    const count = (used.get(l.name) ?? 0) + 1;
+    used.set(l.name, count);
+    if (count > 1) l.name = `${l.name} · ${moveTail(l.moves)}`;
+  }
+  return lines;
+}
+
+const defenseCache = new Map<string, Defense[]>();
+
+/**
+ * Groups the lines of an opening by the opponent's choice (e.g. against the Queen's Gambit:
+ * Declined, Accepted, Slav, Semi-Slav…). Curated openings list their coach lines first and
+ * also draw on matching lines from the ECO library.
+ */
+export function opponentDefenses(opening: Opening): Defense[] {
+  const cached = defenseCache.get(opening.id);
+  if (cached) return cached;
+  const groups = new Map<string, DefenseLine[]>();
+  const add = (group: string, line: DefenseLine) => {
+    const list = groups.get(group) ?? [];
+    if (!list.some((l) => l.moves.join(" ") === line.moves.join(" "))) list.push(line);
+    groups.set(group, list);
+  };
+  const result: Defense[] = [];
+  const match = curatedFamilies[opening.id];
+  if (match) {
+    result.push({
+      name: "Coach’s main lines",
+      lines: opening.variations.map((v, i) => ({ ...v, source: i })),
+    });
+    const primary = opening.name.replace(/’/g, "'");
+    for (const [eco, name, san] of ecoLines) {
+      if (!match(name)) continue;
+      const { family, variation } = splitName(name);
+      const group =
+        family === primary || family === primary.replace(/ Defense$/, "")
+          ? baseName(variation)
+          : pretty(family);
+      add(pretty(group), {
+        name: pretty(
+          family === primary ? variation : variation === "Main line" ? family : `${variation}`,
+        ),
+        moves: san.split(" "),
+        note: `${eco} · ${pretty(name)}. Theory line from the ECO classification.`,
+      });
+    }
+  } else {
+    opening.variations.forEach((v, i) => add(baseName(v.name), { ...v, source: i }));
+  }
+  const rest = [...groups]
+    .map(([name, all]) => {
+      // Very short lines end before there is anything to practise.
+      const sorted = all.sort((a, b) => a.moves.length - b.moves.length);
+      const deep = sorted.filter((l) => l.moves.length >= 8);
+      return { name, lines: uniqueNames(deep.length ? deep : sorted.slice(-1)) };
+    })
+    .filter((d) => d.lines.some((l) => l.moves.length >= 6))
+    .sort((a, b) =>
+      a.name === "Main line" ? -1 : b.name === "Main line" ? 1 : a.name.localeCompare(b.name),
+    );
+  result.push(...rest);
+  defenseCache.set(opening.id, result);
+  return result;
+}
+
+/**
+ * A sensible default line in a defense: the most general named line (fewest sub-variations)
+ * between 8 and 20 half-moves, preferring the deeper one on a tie.
+ */
+export function defaultLine(defense: Defense) {
+  const score = (l: DefenseLine) => {
+    const fits = l.moves.length >= 8 && l.moves.length <= 20 ? 0 : 100;
+    return fits + l.name.split(",").length * 10 - l.moves.length / 100;
+  };
+  let best = 0;
+  defense.lines.forEach((l, i) => {
+    if (score(l) < score(defense.lines[best] as DefenseLine)) best = i;
+  });
+  return best;
+}
+
+/** Name of the ECO line ending exactly at a position, if any. */
+export function positionName(fen: string) {
+  return bookIndex().names.get(positionHash(fen)) ?? "";
+}
+
+/**
+ * How many half-moves of a line to set up before practice starts: up to the point where
+ * the defense (or else the opening) is first named, leaving at least three moves per side.
+ */
+export function theoryStart(line: string[], defenseName: string, openingName: string) {
+  const want = [defenseName, openingName]
+    .map((n) => n.replace(/’/g, "'").toLowerCase())
+    .filter((n) => n && !n.startsWith("coach") && n !== "main line");
+  const game = new Chess();
+  let named = 0;
+  for (let i = 0; i < line.length; i++) {
+    game.move(line[i] as string);
+    const name = positionName(game.fen()).replace(/’/g, "'").toLowerCase();
+    if (name && want.some((w) => name.includes(w))) {
+      named = i + 1;
+      if (name.includes(want[0] ?? "\u0000")) break;
+    }
+  }
+  return Math.max(0, Math.min(named, line.length - 6));
+}

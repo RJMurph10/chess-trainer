@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { MoveBadge } from "./MoveBadge";
+import { Figurine } from "./Figurine";
 import type { MoveReview } from "@/hooks/use-move-review";
 
 /** Compact, horizontally scrolling move list for phones, like a mobile chess app. */
@@ -35,7 +36,7 @@ export function MoveStrip({
               disabled={!onSelect}
             >
               {label && <MoveBadge label={label} className="strip-badge" />}
-              {san}
+              <Figurine san={san} />
             </button>
           </span>
         );

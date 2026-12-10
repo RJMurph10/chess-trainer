@@ -70,8 +70,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-sans: "DM Sans", sans-serif;
-  --font-display: "Manrope", sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto,
+    sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, "Segoe UI", Roboto,
+    sans-serif;
   --color-board-light: var(--board-light);
   --color-board-dark: var(--board-dark);
   --color-board-selected: var(--board-selected);
@@ -81,7 +85,7 @@
 }
 
 :root {
-  --radius: 0.375rem;
+  --radius: 0.75rem;
   /* Dark charcoal "club" palette with green accents, in the spirit of popular chess sites. */
   --background: oklch(0.3 0.006 70);
   --foreground: oklch(0.97 0.002 90);
@@ -395,8 +399,14 @@ h3 {
   flex-direction: column;
 }
 .eval-white {
+  height: var(--white);
   background: oklch(0.97 0 0);
-  transition: height 400ms ease;
+  transition:
+    height 400ms ease,
+    width 400ms ease;
+}
+.eval-score {
+  display: none;
 }
 .eval-text {
   position: absolute;
@@ -988,4 +998,310 @@ h3 {
 .dashboard-layout > *,
 .feature-layout > * {
   min-width: 0;
+}
+
+/* ------------------------------------------------------------------
+ * Modern polish: soft depth, rounded surfaces, glass bars.
+ * ------------------------------------------------------------------ */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background:
+    radial-gradient(120% 60% at 50% -10%, oklch(0.35 0.012 75) 0%, transparent 60%),
+    var(--background);
+  background-attachment: fixed;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: oklch(0.27 0.006 70 / 72%);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border-bottom: 1px solid oklch(1 0 0 / 6%);
+}
+.panel {
+  border-radius: 18px;
+  background: linear-gradient(180deg, oklch(0.285 0.006 75), oklch(0.255 0.005 75));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 6%),
+    0 10px 30px oklch(0 0 0 / 22%);
+}
+.panel-header {
+  border-bottom-color: oklch(1 0 0 / 6%);
+}
+.field {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 12px;
+  background-color: oklch(0.33 0.006 70);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 7%),
+    0 1px 2px oklch(0 0 0 / 25%);
+  padding-right: 36px;
+  font-weight: 500;
+}
+select.field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bdbab4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+.field:focus {
+  outline: 2px solid color-mix(in oklab, var(--primary) 70%, transparent);
+  outline-offset: 1px;
+}
+
+/* Board: soft frame, lifted pieces, gentle hints */
+.board {
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px oklch(0 0 0 / 25%),
+    0 14px 34px oklch(0 0 0 / 40%);
+}
+.board-square .piece {
+  filter: drop-shadow(0 2px 1.5px oklch(0 0 0 / 28%));
+}
+.piece-holder {
+  transform-origin: 50% 60%;
+}
+.coordinate {
+  font-weight: 650;
+  opacity: 0.9;
+}
+.legal-dot {
+  width: 30%;
+  height: 30%;
+  background: oklch(0 0 0 / 16%);
+}
+.eval-bar {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 30%);
+}
+
+/* Coach: rating icon as the avatar, comment in a speech bubble */
+.coach-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 0;
+  padding: 2px 0;
+  background: none;
+  border-radius: 0;
+}
+.coach-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  margin-top: 4px;
+}
+.coach-avatar.idle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+.coach-avatar.idle svg {
+  width: 20px;
+  height: 20px;
+}
+.coach-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: oklch(0.985 0.002 90);
+  color: oklch(0.25 0.005 75);
+  box-shadow: 0 6px 18px oklch(0 0 0 / 25%);
+  animation: bubble-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.coach-bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 18px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+.coach-title {
+  position: relative;
+  font-size: 15px;
+  font-weight: 800;
+}
+.coach-feedback .coach-title {
+  color: color-mix(in oklab, var(--label) 78%, black);
+}
+.coach-text {
+  position: relative;
+  font-size: 14px;
+  line-height: 1.4;
+  color: oklch(0.35 0.005 75);
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Engine score */
+.eval-box {
+  border-radius: 14px;
+  background: oklch(0.22 0.005 75 / 80%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 5%);
+}
+.eval-pill {
+  border-radius: 9px;
+}
+
+/* Figurine notation */
+.figurine {
+  display: inline-flex;
+  align-items: center;
+}
+.figurine-piece {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 1px;
+}
+
+/* Sidebar / bottom bar */
+.nav-link {
+  border-radius: 12px;
+}
+.nav-link.active {
+  box-shadow: none;
+  background: oklch(1 0 0 / 7%);
+  color: oklch(1 0 0);
+}
+.nav-link.active svg {
+  color: var(--primary);
+}
+
+@media (max-width: 640px) {
+  .page-content {
+    padding: 10px 12px 24px;
+  }
+  .sidebar {
+    background: oklch(0.2 0.005 75 / 80%);
+    backdrop-filter: saturate(160%) blur(20px);
+    -webkit-backdrop-filter: saturate(160%) blur(20px);
+    border-top: 1px solid oklch(1 0 0 / 7%);
+  }
+  .nav-link {
+    height: 54px;
+    font-size: 10px;
+    font-weight: 600;
+    color: oklch(0.72 0.004 80);
+  }
+  .nav-link.active {
+    background: oklch(1 0 0 / 8%);
+  }
+  .topbar {
+    height: 56px;
+  }
+
+  /* Edge-to-edge board: the frame widens past the page padding on both sides. */
+  .opening-layout .board-frame:not(.mini-board),
+  .feature-layout .board-frame:not(.mini-board) {
+    width: auto;
+  }
+  .board-frame:not(.mini-board) .board {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .board-row {
+    flex-direction: column;
+    gap: 0;
+  }
+  .board-row > .board {
+    flex: none;
+    width: 100%;
+  }
+  /* Horizontal score bar above the board, with the number inside it. */
+  .eval-bar {
+    position: relative;
+    flex: 0 0 24px;
+    height: 24px;
+    margin: 0 12px 10px;
+    flex-direction: row;
+    border-radius: 7px;
+    background: oklch(0.3 0.005 70);
+  }
+  .eval-bar.flipped {
+    flex-direction: row-reverse;
+  }
+  .eval-white {
+    height: auto;
+    width: var(--white);
+  }
+  .eval-text {
+    display: none;
+  }
+  .eval-score {
+    display: block;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .eval-score.for-white,
+  .eval-bar.flipped .eval-score.for-black {
+    left: 9px;
+    right: auto;
+  }
+  .eval-score.for-black,
+  .eval-bar.flipped .eval-score.for-white {
+    right: 9px;
+    left: auto;
+  }
+  .eval-score.for-white {
+    color: oklch(0.25 0.005 75);
+  }
+  .eval-score.for-black {
+    color: oklch(0.97 0 0);
+  }
+  .move-strip {
+    background: transparent;
+    margin-bottom: 4px;
+  }
+  .strip-move {
+    border-radius: 8px;
+    font-size: 15px;
+  }
+  .strip-move.current {
+    background: oklch(1 0 0 / 12%);
+    box-shadow: inset 0 -2px 0 oklch(1 0 0 / 30%);
+  }
+  .coach-avatar {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+  .coach-text {
+    font-size: 13.5px;
+  }
+  .panel {
+    border-radius: 16px;
+  }
+}
+.strip-item {
+  flex-shrink: 0;
 }

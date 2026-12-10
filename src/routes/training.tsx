@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/chess/openings";
 import { getOpening } from "@/lib/chess/library";
 import { OpeningSelect } from "@/components/chess/OpeningSelect";
+import { DefensePicker } from "@/components/chess/DefensePicker";
+import { useDefense } from "@/hooks/use-defense";
 import { useProfile } from "@/lib/chess/storage";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { MoveList } from "@/components/chess/MoveList";
@@ -41,8 +43,9 @@ export const Route = createFileRoute("/training")({
 function Training() {
   const search = Route.useSearch();
   const [id, setId] = useState(search.opening ?? "italian-game");
-  const [variation, setVariation] = useState(search.variation ?? 0);
-  const [side, setSide] = useState<"w" | "b">("w");
+  const [side, setSide] = useState<"w" | "b">(
+    getOpening(search.opening ?? "italian-game").color === "black" ? "b" : "w",
+  );
   const [moves, setMoves] = useState<string[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -51,8 +54,12 @@ function Training() {
   const [thinking, setThinking] = useState(false);
   const { profile, update, error } = useProfile();
   const opening = getOpening(id);
-  const line = opening.variations[variation] ?? opening.variations[0];
-  const book = line?.moves ?? [];
+  const choice = useDefense(opening, search.variation);
+  const line = choice.line;
+  const book = choice.moves;
+  const start = choice.start;
+  const variation = choice.variationIndex;
+  const lineKey = `${id}|${choice.defenseIndex}|${choice.lineIndex}`;
   const chess = new Chess();
   for (const m of moves) chess.move(m);
   const last = chess.history({ verbose: true }).at(-1);
@@ -70,8 +77,9 @@ function Training() {
   const yourReview = yourIndex >= 0 ? reviews[yourIndex] : undefined;
   const lastReview = cursor > 0 ? reviews[cursor - 1] : undefined;
   const key = moves.join(" ");
+  // Practice starts a few moves into theory: the shared opening moves are already played.
   const reset = () => {
-    setMoves([]);
+    setMoves(book.slice(0, start));
     setCorrect(0);
     setMistakes(0);
     setHint(false);
@@ -107,7 +115,11 @@ function Training() {
       setThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, rated, side, complete, id, variation]);
+  }, [key, rated, side, complete, lineKey]);
+  useEffect(() => {
+    reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineKey, side]);
   useEffect(() => {
     if (complete || !onBook || book.length === 0 || moves.length < book.length) return;
     setComplete(true);
@@ -146,7 +158,7 @@ function Training() {
     setMoves([...moves, san]);
   };
   const takeBack = () => {
-    if (yourIndex < 0) return;
+    if (yourIndex < start) return;
     setMoves(moves.slice(0, yourIndex));
     setComplete(false);
   };
@@ -160,7 +172,8 @@ function Training() {
     setHint(false);
     setMoves([...moves, next]);
   };
-  const progress = onBook ? Math.min(cursor, book.length) : deviation;
+  const practiceLength = Math.max(1, book.length - start);
+  const progress = Math.max(0, (onBook ? Math.min(cursor, book.length) : deviation) - start);
   const expected = onBook && yourTurn ? book[cursor] : undefined;
   let expectedText = "";
   if (expected) {
@@ -181,55 +194,32 @@ function Training() {
         <h1 className="text-3xl font-bold">Opening Training</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your move, from memory.</p>
       </div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label>
           <span className="mb-2 block text-xs text-muted-foreground">Opening</span>
           <OpeningSelect
             value={id}
             onChange={(next) => {
               setId(next);
-              setVariation(0);
-              reset();
+              setSide(getOpening(next).color === "black" ? "b" : "w");
             }}
           />
         </label>
-        <label>
-          <span className="mb-2 block text-xs text-muted-foreground">Variation</span>
-          <select
-            className="field"
-            value={variation}
-            onChange={(e) => {
-              setVariation(Number(e.target.value));
-              reset();
-            }}
-          >
-            {opening.variations.map((v, i) => (
-              <option value={i} key={v.name}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DefensePicker choice={choice} />
         <div>
           <span className="mb-2 block text-xs text-muted-foreground">Practice as</span>
           <div className="flex gap-2">
             <Button
               className="h-10 flex-1"
               variant={side === "w" ? "secondary" : "outline"}
-              onClick={() => {
-                setSide("w");
-                reset();
-              }}
+              onClick={() => setSide("w")}
             >
               White
             </Button>
             <Button
               className="h-10 flex-1"
               variant={side === "b" ? "secondary" : "outline"}
-              onClick={() => {
-                setSide("b");
-                reset();
-              }}
+              onClick={() => setSide("b")}
             >
               Black
             </Button>
@@ -257,14 +247,15 @@ function Training() {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={() => reset()}>
               <RotateCcw />
-              Repeat variation
+              Repeat line
             </Button>
-            <Button variant="ghost" onClick={takeBack} disabled={yourIndex < 0 || thinking}>
+            <Button variant="ghost" onClick={takeBack} disabled={yourIndex < start || thinking}>
               <Undo2 />
               Take back
             </Button>
             <span className="ml-auto text-xs text-muted-foreground">
-              {Math.min(cursor, book.length)} / {book.length} book half-moves
+              {Math.max(0, Math.min(cursor, book.length) - start)} / {practiceLength} moves to
+              practise
             </span>
           </div>
         </section>
@@ -278,10 +269,14 @@ function Training() {
           </div>
           <div className="p-6">
             <div className="mb-5 flex justify-between text-xs">
-              <span className="text-muted-foreground">Variation progress</span>
-              <span className="text-primary">{Math.round((progress / book.length) * 100)}%</span>
+              <span className="text-muted-foreground">Line progress</span>
+              <span className="text-primary">{Math.round((progress / practiceLength) * 100)}%</span>
             </div>
-            <progress className="h-1.5 w-full accent-primary" max={book.length} value={progress} />
+            <progress
+              className="h-1.5 w-full accent-primary"
+              max={practiceLength}
+              value={progress}
+            />
             {complete ? (
               <div className="py-8 text-center">
                 <Trophy className="mx-auto mb-4 size-12 text-primary" />

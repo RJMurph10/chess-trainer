@@ -56,3 +56,34 @@ describe("variation names", () => {
     }
   });
 });
+
+describe("opponent defenses", () => {
+  it("offers the main defenses to the Queen's Gambit", async () => {
+    const { opponentDefenses } = await import("./library");
+    const names = opponentDefenses(getOpening("queens-gambit")).map((d) => d.name);
+    expect(names[0]).toBe("Coach’s main lines");
+    for (const n of ["Queen’s Gambit Declined", "Queen’s Gambit Accepted", "Slav Defense"])
+      expect(names).toContain(n);
+  });
+  it("every line in every defense is legal and deep enough to practise", async () => {
+    const { opponentDefenses, theoryStart } = await import("./library");
+    for (const o of allOpenings)
+      for (const d of opponentDefenses(o))
+        for (const l of d.lines) {
+          const game = new Chess();
+          for (const m of l.moves) game.move(m);
+          const start = theoryStart(l.moves, d.name, o.name);
+          expect(start).toBeGreaterThanOrEqual(0);
+          expect(start).toBeLessThanOrEqual(Math.max(0, l.moves.length - 6));
+        }
+  }, 30000);
+  it("starts the Slav after the shared opening moves", async () => {
+    const { opponentDefenses, theoryStart, defaultLine } = await import("./library");
+    const slav = opponentDefenses(getOpening("queens-gambit")).find(
+      (d) => d.name === "Slav Defense",
+    );
+    const line = slav?.lines[defaultLine(slav)];
+    expect(line?.moves.slice(0, 4)).toEqual(["d4", "d5", "c4", "c6"]);
+    expect(theoryStart(line?.moves ?? [], "Slav Defense", "Queen’s Gambit")).toBe(4);
+  });
+});

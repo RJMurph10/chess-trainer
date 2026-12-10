@@ -20,6 +20,9 @@ import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/chess/openings";
 import { getOpening, detectOpening } from "@/lib/chess/library";
 import { OpeningSelect } from "@/components/chess/OpeningSelect";
+import { DefensePicker } from "@/components/chess/DefensePicker";
+import { useDefense } from "@/hooks/use-defense";
+import { numberLine } from "@/lib/chess/review";
 import { ChessEngine, strengths } from "@/lib/chess/engine";
 import { CoachFeedback } from "@/components/chess/CoachFeedback";
 import { useLastMoveRated, useMoveReview, usePositionAnalysis } from "@/hooks/use-move-review";
@@ -38,8 +41,9 @@ export const Route = createFileRoute("/play")({
 function PlayOpening() {
   const search = Route.useSearch();
   const [id, setId] = useState(search.opening ?? "queens-gambit");
-  const [variation, setVariation] = useState(0);
-  const [side, setSide] = useState<"w" | "b">("w");
+  const [side, setSide] = useState<"w" | "b">(
+    getOpening(search.opening ?? "queens-gambit").color === "black" ? "b" : "w",
+  );
   const [strength, setStrength] = useState(1);
   const [theory, setTheory] = useState("perfect");
   const [moves, setMoves] = useState<string[]>([]);
@@ -55,7 +59,9 @@ function PlayOpening() {
   const engine = useRef<ChessEngine | null>(null);
   const run = useRef(0);
   const opening = getOpening(id);
-  const line = opening.variations[variation] ?? opening.variations[0];
+  const choice = useDefense(opening);
+  const line = choice.line;
+  const setup = choice.start;
   const chess = new Chess();
   for (const m of moves.slice(0, cursor)) chess.move(m);
   const last = chess.history({ verbose: true }).at(-1);
@@ -147,10 +153,14 @@ function PlayOpening() {
     setActive(false);
     engine.current?.destroy();
     engine.current = null;
-    const initial = book.slice(0, 4);
+    const initial = book.slice(0, setup);
     setMoves(initial);
     setCursor(initial.length);
-    setFeedback("Starting from the selected opening after two moves.");
+    setFeedback(
+      initial.length
+        ? `Starting in theory after ${numberLine(new Chess().fen(), initial)}.`
+        : "Starting from the initial position.",
+    );
     setError("");
     setBusy(false);
     setReview(false);
@@ -177,8 +187,11 @@ function PlayOpening() {
     }
   };
   const undo = () => {
-    if (moves.length <= 4) return;
-    const remaining = moves.slice(0, Math.max(4, moves.length - (final.turn() === side ? 2 : 1)));
+    if (moves.length <= setup) return;
+    const remaining = moves.slice(
+      0,
+      Math.max(setup, moves.length - (final.turn() === side ? 2 : 1)),
+    );
     setMoves(remaining);
     setCursor(remaining.length);
     setFeedback("Last turn undone.");
@@ -289,7 +302,7 @@ function PlayOpening() {
             </Button>
             <Button
               variant="ghost"
-              disabled={!active || busy || review || moves.length <= 4}
+              disabled={!active || busy || review || moves.length <= setup}
               onClick={undo}
             >
               <Undo2 />
@@ -381,25 +394,11 @@ function PlayOpening() {
                 disabled={active}
                 onChange={(next) => {
                   setId(next);
-                  setVariation(0);
+                  setSide(getOpening(next).color === "black" ? "b" : "w");
                 }}
               />
             </label>
-            <label className="block">
-              <span className="mb-2 block text-xs text-muted-foreground">Variation</span>
-              <select
-                className="field"
-                value={variation}
-                disabled={active}
-                onChange={(e) => setVariation(Number(e.target.value))}
-              >
-                {opening.variations.map((v, i) => (
-                  <option value={i} key={v.name}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <DefensePicker choice={choice} disabled={active} />
             <div>
               <span className="mb-2 block text-xs text-muted-foreground">Your color</span>
               <div className="flex gap-2">
@@ -492,7 +491,9 @@ function PlayOpening() {
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Your game will begin with {book.slice(0, 4).join(" · ")}.
+                {setup
+                  ? `Your game will begin in theory after ${numberLine(new Chess().fen(), book.slice(0, setup))}.`
+                  : "Your game will begin from the initial position."}
               </p>
             )}
           </div>

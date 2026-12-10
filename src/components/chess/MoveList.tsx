@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { MoveBadge } from "./MoveBadge";
+import { Figurine } from "./Figurine";
 import type { MoveReview } from "@/hooks/use-move-review";
 export function MoveList({
   moves,
@@ -28,7 +29,7 @@ export function MoveList({
                 onClick={() => onSelect(index + 1)}
               >
                 {label && <MoveBadge label={label} className="list-badge" />}
-                {moves[index]}
+                <Figurine san={moves[index] as string} />
               </Button>
             ) : (
               <span key={side} />
